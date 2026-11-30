@@ -6,7 +6,12 @@
     @if(isset($orders))
         <ul>
         @foreach($orders as $order)
-            <li><a href="{{ route('owner.work-orders.show', $order) }}">{{ $order->category }} - {{ $order->status }}</a></li>
+            <li><a href="{{ route('owner.work-orders.show', $order) }}">{{ $order->category }} - {{ $order->status }}</a>
+                @if($order->due_at)
+                    <span class="text-xs text-gray-500"> (due {{ $order->due_at->format('d M H:i') }})</span>
+                    @if($order->isOverdue()) <span class="text-xs text-red-600 font-bold">OVERDUE</span> @endif
+                @endif
+            </li>
         @endforeach
         </ul>
         {{ $orders->links() ?? '' }}

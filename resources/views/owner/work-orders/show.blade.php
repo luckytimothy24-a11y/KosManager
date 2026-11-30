@@ -5,6 +5,12 @@
     <p><strong>Kategori:</strong> {{ $workOrder->category }}</p>
     <p><strong>Status:</strong> {{ $workOrder->status }}</p>
     <p><strong>Prioritas:</strong> {{ $workOrder->priority }}</p>
+@if($workOrder->due_at)
+    <p><strong>SLA (due):</strong> {{ $workOrder->due_at->format('d M Y H:i') }}
+        @if($workOrder->isOverdue()) <span class="text-red-600 font-bold">(OVERDUE)</span> @endif
+        @if($workOrder->isEscalated()) <span class="text-orange-600 font-bold">(Eskalasi level {{ $workOrder->escalation_level }})</span> @endif
+    </p>
+@endif
     <p><strong>Deskripsi:</strong> {{ $workOrder->description }}</p>
     @if($workOrder->resolution)<p><strong>Resolusi:</strong> {{ $workOrder->resolution }}</p>@endif
     @if(auth()->user()->isTechnician() || auth()->user()->isAdmin() || auth()->user()->isOwner() || auth()->user()->isSuperAdmin())
