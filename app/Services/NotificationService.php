@@ -2,11 +2,10 @@
 
 namespace App\Services;
 
-use App\Mail\KosManagerMail;
 use App\Models\Notification;
 use App\Models\User;
+use App\Services\Notification\ChannelManager;
 use App\Support\NotificationType;
-use Illuminate\Support\Facades\Mail;
 
 class NotificationService
 {
@@ -44,22 +43,13 @@ class NotificationService
         $user = User::find($userId);
 
         if ($user) {
-            try {
-                Mail::to($user->email)->queue(
-                    new KosManagerMail($title, $message, url('/dashboard'))
-                );
-            } catch (\Exception $e) {
-                \Log::warning('Failed to send notification email: '.$e->getMessage());
-            }
-
-            // Send push notification
-            try {
-                $pushService = new PushNotificationService;
-                if ($pushService->isAvailable()) {
-                    $pushService->sendToUser($userId, $title, $message, $data['url'] ?? null, $data);
+            $manager = new ChannelManager;
+            foreach ($manager->channels() as $channel) {
+                try {
+                    $channel->send($notification, $user);
+                } catch (\Throwable $e) {
+                    \Log::warning('Notification channel '.$channel->name().' failed: '.$e->getMessage());
                 }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to send push notification: '.$e->getMessage());
             }
         }
 
