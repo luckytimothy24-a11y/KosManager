@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Console\Commands\EscalateWorkOrders;
+use App\Models\Kos;
 use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,7 +21,7 @@ class WorkOrderSlaTest extends TestCase
         // create via factory to bypass policy? Use direct model
         $order = WorkOrder::create([
             'user_id' => $user->id,
-            'kos_id' => \App\Models\Kos::factory()->create()->id,
+            'kos_id' => Kos::factory()->create()->id,
             'category' => 'AC rusak',
             'description' => 'AC tidak dingin',
             'priority' => WorkOrder::PRIORITY_URGENT,
@@ -37,7 +37,7 @@ class WorkOrderSlaTest extends TestCase
     public function test_escalate_command_escalates_overdue_order(): void
     {
         $user = User::factory()->create(['role' => 'pencari']);
-        $kos = \App\Models\Kos::factory()->create();
+        $kos = Kos::factory()->create();
 
         $order = WorkOrder::create([
             'user_id' => $user->id,
@@ -62,7 +62,7 @@ class WorkOrderSlaTest extends TestCase
     public function test_escalate_command_is_idempotent_within_24h(): void
     {
         $user = User::factory()->create(['role' => 'pencari']);
-        $kos = \App\Models\Kos::factory()->create();
+        $kos = Kos::factory()->create();
 
         $order = WorkOrder::create([
             'user_id' => $user->id,
