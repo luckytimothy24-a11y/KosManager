@@ -8,6 +8,8 @@ use App\Models\Penghuni;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\AuditLogService;
+use App\Services\NotificationService;
+use App\Support\NotificationType;
 use Illuminate\Http\Request;
 
 class WorkOrderController extends Controller
@@ -91,17 +93,36 @@ class WorkOrderController extends Controller
 
         abort_unless($penghuni, 403, 'Anda tidak memiliki hunian aktif di kos ini.');
 
+        $priority = $validated['priority'] ?? WorkOrder::PRIORITY_NORMAL;
+
         $order = WorkOrder::create([
             'user_id' => $user->id,
             'kos_id' => (int) $validated['kos_id'],
             'kamar_id' => $validated['kamar_id'] ?? $penghuni->kamar_id,
             'category' => $validated['category'],
             'description' => $validated['description'],
-            'priority' => $validated['priority'] ?? WorkOrder::PRIORITY_NORMAL,
+            'priority' => $priority,
             'status' => WorkOrder::STATUS_PENDING,
+            'due_at' => now()->addHours(WorkOrder::slaHoursFor($priority)),
             'legacy_damage_report_id' => $validated['legacy_damage_report_id'] ?? null,
             'legacy_dispute_id' => $validated['legacy_dispute_id'] ?? null,
         ]);
+
+        // Notifikasi ke admin/owner kos
+        try {
+            $kos = Kos::find((int) $validated['kos_id']);
+            if ($kos && $kos->owner_id) {
+                NotificationService::create(
+                    (int) $kos->owner_id,
+                    NotificationType::WORK_ORDER,
+                    'Work Order Baru',
+                    "Work order baru ({$order->category}) dilaporkan oleh penghuni. Prioritas: {$priority}.",
+                    ['url' => route('owner.work-orders.show', $order), 'work_order_id' => $order->id]
+                );
+            }
+        } catch (\Exception $e) {
+            \Log::warning('Work order create notification failed: '.$e->getMessage());
+        }
 
         return redirect()->route('tenant.work-orders.show', $order)
             ->with('success', 'Work order berhasil dibuat.');
@@ -137,11 +158,27 @@ class WorkOrderController extends Controller
                 'resolution' => 'nullable|string|max:2000',
             ]);
 
+            $oldStatus = $workOrder->status;
+
             $workOrder->update([
                 'status' => $request->status,
                 'resolution' => $request->resolution,
                 'resolved_at' => $request->status === WorkOrder::STATUS_RESOLVED ? now() : null,
             ]);
+
+            if ($request->status === WorkOrder::STATUS_RESOLVED && $request->status !== $oldStatus) {
+                try {
+                    NotificationService::create(
+                        (int) $workOrder->user_id,
+                        NotificationType::WORK_ORDER,
+                        'Work Order Selesai',
+                        "Work order #{$workOrder->id} ({$workOrder->category}) telah diselesaikan oleh teknisi.",
+                        ['url' => route('owner.work-orders.show', $workOrder), 'work_order_id' => $workOrder->id]
+                    );
+                } catch (\Exception $e) {
+                    \Log::warning('Work order resolved notification failed: '.$e->getMessage());
+                }
+            }
 
             AuditLogService::update('WorkOrder', "Work order #{$workOrder->id} status diubah ke {$request->status} oleh teknisi", [
                 'work_order_id' => $workOrder->id,
@@ -162,12 +199,45 @@ class WorkOrderController extends Controller
             'resolution' => 'nullable|string|max:2000',
         ]);
 
+        $oldTechnician = $workOrder->assigned_technician_id;
+        $oldStatus = $workOrder->status;
+
         $workOrder->update([
             'status' => $request->status,
             'assigned_technician_id' => $request->assigned_technician_id,
             'resolution' => $request->resolution,
             'resolved_at' => in_array($request->status, [WorkOrder::STATUS_RESOLVED, WorkOrder::STATUS_CLOSED]) ? now() : null,
         ]);
+
+        // Notifikasi ke teknisi saat ditugaskan
+        if ($request->assigned_technician_id && $request->assigned_technician_id !== $oldTechnician) {
+            try {
+                NotificationService::create(
+                    (int) $request->assigned_technician_id,
+                    NotificationType::WORK_ORDER,
+                    'Work Order Ditugaskan',
+                    "Anda ditugaskan untuk work order #{$workOrder->id} ({$workOrder->category}).",
+                    ['url' => route('owner.work-orders.show', $workOrder), 'work_order_id' => $workOrder->id]
+                );
+            } catch (\Exception $e) {
+                \Log::warning('Work order assignment notification failed: '.$e->getMessage());
+            }
+        }
+
+        // Notifikasi ke pelapor saat resolved/closed
+        if (in_array($request->status, [WorkOrder::STATUS_RESOLVED, WorkOrder::STATUS_CLOSED]) && $request->status !== $oldStatus) {
+            try {
+                NotificationService::create(
+                    (int) $workOrder->user_id,
+                    NotificationType::WORK_ORDER,
+                    'Work Order Selesai',
+                    "Work order #{$workOrder->id} ({$workOrder->category}) telah diselesaikan.",
+                    ['url' => route('owner.work-orders.show', $workOrder), 'work_order_id' => $workOrder->id]
+                );
+            } catch (\Exception $e) {
+                \Log::warning('Work order resolved notification failed: '.$e->getMessage());
+            }
+        }
 
         AuditLogService::update('WorkOrder', "Work order #{$workOrder->id} diperbarui (status: {$request->status})", [
             'work_order_id' => $workOrder->id,

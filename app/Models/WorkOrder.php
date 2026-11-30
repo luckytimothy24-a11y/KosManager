@@ -41,11 +41,42 @@ class WorkOrder extends Model
         'status',
         'resolution',
         'resolved_at',
+        'due_at',
+        'escalated_at',
+        'escalation_level',
     ];
 
     protected $casts = [
         'resolved_at' => 'datetime',
+        'due_at' => 'datetime',
+        'escalated_at' => 'datetime',
+        'escalation_level' => 'integer',
     ];
+
+    /**
+     * Jam SLA berdasarkan prioritas.
+     */
+    public static function slaHoursFor(string $priority): int
+    {
+        return match ($priority) {
+            self::PRIORITY_URGENT => 8,
+            self::PRIORITY_HIGH => 24,
+            self::PRIORITY_LOW => 72,
+            default => 48,
+        };
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->due_at !== null
+            && $this->due_at->isPast()
+            && ! in_array($this->status, [self::STATUS_RESOLVED, self::STATUS_CLOSED], true);
+    }
+
+    public function isEscalated(): bool
+    {
+        return $this->escalated_at !== null;
+    }
 
     public function reporter()
     {

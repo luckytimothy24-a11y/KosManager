@@ -20,6 +20,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('tagihan:remind-due-soon')->dailyAt('07:00')->withoutOverlapping();
         $schedule->command('tagihan:remind-overdue-escalation')->dailyAt('08:00')->withoutOverlapping();
         $schedule->command('advertising:process-campaigns')->hourly()->withoutOverlapping();
+        $schedule->command('workorder:escalate')->hourly()->withoutOverlapping();
 
         if (config('backup.schedule_enabled', true)) {
             $schedule->command('backup:run')
