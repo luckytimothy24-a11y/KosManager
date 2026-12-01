@@ -65,8 +65,9 @@ return [
         ],
         'midtrans' => [
             'driver' => MidtransSnapGateway::class,
-            'payment_method' => 'midtrans_snap',
-            'payment_label' => 'Midtrans Snap (VA/QRIS)',
+            // Harus salah satu nilai CHECK constraint pembayarans.payment_method.
+            'payment_method' => 'qris',
+            'payment_label' => 'Midtrans Snap (QRIS/VA)',
             'server_key' => env('MIDTRANS_SERVER_KEY'),
             'client_key' => env('MIDTRANS_CLIENT_KEY'),
             'is_production' => env('MIDTRANS_IS_PRODUCTION', false),

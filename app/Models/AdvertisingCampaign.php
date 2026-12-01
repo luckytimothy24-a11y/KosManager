@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\HasIntegerRupiah;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AdvertisingCampaign extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasIntegerRupiah, SoftDeletes;
 
     public const STATUS_DRAFT = 'draft';
 
@@ -103,11 +104,29 @@ class AdvertisingCampaign extends Model
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'budget' => 'decimal:2',
+        'budget_rp' => 'integer',
         'is_featured' => 'boolean',
         'is_sponsored' => 'boolean',
         'is_homepage' => 'boolean',
         'approved_at' => 'datetime',
     ];
+
+    /**
+     * @var array<string, string>
+     */
+    protected array $rupiahColumns = [
+        'budget' => 'budget_rp',
+    ];
+
+    public function getBudgetAttribute($value): ?int
+    {
+        return $this->getRupiahValue('budget', $value);
+    }
+
+    public function setBudgetAttribute($value): void
+    {
+        $this->setRupiahValue('budget', $value);
+    }
 
     public function owner()
     {

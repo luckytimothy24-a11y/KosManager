@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasIntegerRupiah;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Payout extends Model
 {
-    use HasFactory;
+    use HasFactory, HasIntegerRupiah;
 
     public const STATUS_PENDING = 'pending';
 
@@ -60,11 +61,77 @@ class Payout extends Model
         'commission_total' => 'decimal:2',
         'penalty_excluded_total' => 'decimal:2',
         'amount' => 'decimal:2',
+        'gross_amount_rp' => 'integer',
+        'platform_fee_rp' => 'integer',
+        'commission_total_rp' => 'integer',
+        'penalty_excluded_total_rp' => 'integer',
+        'amount_rp' => 'integer',
         'period_start' => 'date',
         'period_end' => 'date',
         'transferred_at' => 'datetime',
         'verified_at' => 'datetime',
     ];
+
+    /**
+     * @var array<string, string>
+     */
+    protected array $rupiahColumns = [
+        'gross_amount' => 'gross_amount_rp',
+        'platform_fee' => 'platform_fee_rp',
+        'commission_total' => 'commission_total_rp',
+        'penalty_excluded_total' => 'penalty_excluded_total_rp',
+        'amount' => 'amount_rp',
+    ];
+
+    public function getGrossAmountAttribute($value): ?int
+    {
+        return $this->getRupiahValue('gross_amount', $value);
+    }
+
+    public function setGrossAmountAttribute($value): void
+    {
+        $this->setRupiahValue('gross_amount', $value);
+    }
+
+    public function getPlatformFeeAttribute($value): ?int
+    {
+        return $this->getRupiahValue('platform_fee', $value);
+    }
+
+    public function setPlatformFeeAttribute($value): void
+    {
+        $this->setRupiahValue('platform_fee', $value);
+    }
+
+    public function getCommissionTotalAttribute($value): ?int
+    {
+        return $this->getRupiahValue('commission_total', $value);
+    }
+
+    public function setCommissionTotalAttribute($value): void
+    {
+        $this->setRupiahValue('commission_total', $value);
+    }
+
+    public function getPenaltyExcludedTotalAttribute($value): ?int
+    {
+        return $this->getRupiahValue('penalty_excluded_total', $value);
+    }
+
+    public function setPenaltyExcludedTotalAttribute($value): void
+    {
+        $this->setRupiahValue('penalty_excluded_total', $value);
+    }
+
+    public function getAmountAttribute($value): ?int
+    {
+        return $this->getRupiahValue('amount', $value);
+    }
+
+    public function setAmountAttribute($value): void
+    {
+        $this->setRupiahValue('amount', $value);
+    }
 
     public function kos()
     {

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\HasIntegerRupiah;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class AdvertisingPackage extends Model
 {
-    use HasFactory;
+    use HasFactory, HasIntegerRupiah;
 
     protected $fillable = [
         'code',
@@ -25,6 +26,7 @@ class AdvertisingPackage extends Model
 
     protected $casts = [
         'price' => 'decimal:2',
+        'price_rp' => 'integer',
         'duration_days' => 'integer',
         'is_featured' => 'boolean',
         'is_sponsored' => 'boolean',
@@ -32,6 +34,23 @@ class AdvertisingPackage extends Model
         'is_active' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    /**
+     * @var array<string, string>
+     */
+    protected array $rupiahColumns = [
+        'price' => 'price_rp',
+    ];
+
+    public function getPriceAttribute($value): ?int
+    {
+        return $this->getRupiahValue('price', $value);
+    }
+
+    public function setPriceAttribute($value): void
+    {
+        $this->setRupiahValue('price', $value);
+    }
 
     public function campaigns()
     {

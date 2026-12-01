@@ -113,7 +113,7 @@ class DownPaymentFlowTest extends TestCase
     {
         $booking = $this->makeBooking();
 
-        $result = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris');
+        $result = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf');
 
         $this->assertTrue($result['ok']);
         $this->assertEquals(100000, (float) $result['pembayaran']->amount);
@@ -124,7 +124,7 @@ class DownPaymentFlowTest extends TestCase
     {
         $booking = $this->makeBooking();
 
-        $payment = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris')['pembayaran'];
+        $payment = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf')['pembayaran'];
         $payment->update([
             'amount' => 50000,
             'verification_status' => Pembayaran::STATUS_APPROVED,
@@ -143,7 +143,7 @@ class DownPaymentFlowTest extends TestCase
     {
         $booking = $this->makeBooking();
 
-        $payment = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris')['pembayaran'];
+        $payment = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf')['pembayaran'];
         $payment->update([
             'verification_status' => Pembayaran::STATUS_APPROVED,
             'verified_at' => now(),
@@ -172,7 +172,7 @@ class DownPaymentFlowTest extends TestCase
             'down_payment_amount' => null,
         ]);
 
-        $payment = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris')['pembayaran'];
+        $payment = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf')['pembayaran'];
         $this->assertEquals(1500000, (float) $payment->amount);
 
         $payment->update([
@@ -240,7 +240,7 @@ class DownPaymentFlowTest extends TestCase
     public function test_booking_timeline_keeps_payment_waiting_until_owner_verifies(): void
     {
         $booking = $this->makeBooking();
-        app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris');
+        app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf');
 
         $response = $this->actingAs($this->tenant)->get(route('tenant.booking.show', $booking));
 
@@ -252,7 +252,7 @@ class DownPaymentFlowTest extends TestCase
     public function test_booking_timeline_marks_payment_done_only_after_verification(): void
     {
         $booking = $this->makeBooking();
-        $payment = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris')['pembayaran'];
+        $payment = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf')['pembayaran'];
         $payment->update([
             'verification_status' => Pembayaran::STATUS_APPROVED,
             'verified_at' => now(),

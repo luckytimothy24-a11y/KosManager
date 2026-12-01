@@ -234,7 +234,7 @@ class Phase4FinancialUxTest extends TestCase
         $response->assertSee('Pembayaran QRIS');
     }
 
-    public function test_tenant_tagihan_show_only_offers_qris_payment(): void
+    public function test_tenant_tagihan_show_offers_gateway_and_manual_qris_payment(): void
     {
         $response = $this->actingAs($this->tenant)->get(route('tenant.tagihan.show', $this->tagihan));
 
@@ -248,8 +248,8 @@ class Phase4FinancialUxTest extends TestCase
         $response->assertSee('id="method-transfer_bank"', false);
         $response->assertDontSee('name="payment_method" value="e_wallet"', false);
         $response->assertDontSee('id="method-e_wallet"', false);
-        $response->assertDontSee('Bayar Online');
-        $response->assertDontSee('Virtual Account');
+        $response->assertSee('Bayar Online');
+        $response->assertSee('Virtual Account');
         $response->assertDontSee('E-Wallet');
     }
 

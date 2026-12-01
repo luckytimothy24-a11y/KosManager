@@ -197,7 +197,43 @@
                     <h4 class="flex items-center gap-2 font-bold text-base text-slate-900 dark:text-slate-50 mb-1">
                         <i class="ri-upload-cloud-2-line text-primary-500"></i> Bayar Tagihan Ini
                     </h4>
-                    <p class="text-xs text-slate-500 dark:text-slate-500 mb-5">Pilih metode <strong>Transfer Bank</strong> atau <strong>Cash</strong> sesuai instruksi pengelola.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-500 mb-5">Bayar online lewat gateway, atau transfer manual lalu unggah bukti.</p>
+
+                    {{-- Pembayaran online via payment gateway (QRIS/VA) --}}
+                    @if($gateway ?? null)
+                        <div class="mb-6 rounded-2xl border border-primary-200 dark:border-primary-500/30 bg-gradient-to-br from-primary-50 to-blue-50 dark:from-primary-500/10 dark:to-blue-500/5 p-5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div class="min-w-0">
+                                    <p class="flex items-center gap-2 text-sm font-bold text-primary-800 dark:text-primary-200">
+                                        <i class="ri-secure-payment-line"></i> Bayar Online (QRIS/VA)
+                                    </p>
+                                    <p class="mt-1 text-xs leading-relaxed text-primary-700/90 dark:text-primary-300/80">
+                                        {{ $gateway->label() }}. Pembayaran diverifikasi otomatis setelah gateway mengirim callback sukses.
+                                    </p>
+                                </div>
+                                <form method="POST" action="{{ route('tenant.pembayaran.gateway') }}" class="shrink-0">
+                                    @csrf
+                                    <input type="hidden" name="tagihan_id" value="{{ $tagihan->id }}">
+                                    <button type="submit" class="btn-primary w-full sm:w-auto whitespace-nowrap">
+                                        <i class="ri-secure-payment-line"></i> Bayar Online
+                                    </button>
+                                </form>
+                            </div>
+                            @error('gateway') <p class="mt-3 text-xs text-red-600 dark:text-red-400" aria-live="polite">{{ $message }}</p> @enderror
+                        </div>
+                    @else
+                        <div class="mb-6 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-surface-elevated/40 p-4">
+                            <p class="text-xs text-slate-600 dark:text-slate-300">
+                                <i class="ri-information-line mr-1"></i> Pembayaran online belum aktif. Gunakan transfer bank atau QRIS manual di bawah.
+                            </p>
+                        </div>
+                    @endif
+
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="h-px flex-1 bg-slate-200 dark:bg-white/10"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Atau bayar manual</span>
+                        <span class="h-px flex-1 bg-slate-200 dark:bg-white/10"></span>
+                    </div>
 
                     {{-- Rekening tujuan pembayaran Owner (server-side: tagihan → kamar → kos → owner) --}}
                     @include('tenant.partials.owner-bank-account', [
@@ -249,8 +285,7 @@
                                                ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-200 ring-2 ring-primary-500/20'
                                                : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-white/[0.08] dark:text-slate-400 hover:shadow-sm'">
                                         <input type="radio" id="method-qris" name="payment_method" value="qris" x-model="method" class="sr-only">
-                                        <i class="ri-qr-code-2-line text-lg"></i> QRIS
-                                        <span class="absolute top-0 right-0 bg-emerald-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-bl-lg">INSTANT</span>
+                                        <i class="ri-qr-code-2-line text-lg"></i> QRIS Manual
                                     </label>
                                 </div>
                                 @error('payment_method') <p class="text-red-500 text-xs mt-1.5" aria-live="polite">{{ $message }}</p> @enderror
@@ -283,68 +318,46 @@
                                 <p class="mt-2 text-[11px] font-medium text-blue-700 dark:text-blue-300">Wajib unggah bukti transfer (JPG/PNG/PDF, maks 5MB).</p>
                             </div>
 
-                            {{-- QRIS detail --}}
+                            {{-- QRIS manual: bayar lewat QRIS pengelola, lalu unggah bukti --}}
                             <div x-show="method === 'qris'" x-cloak
                                  x-transition:enter="transition ease-out duration-300"
                                  x-transition:enter-start="opacity-0 translate-y-2"
                                  x-transition:enter-end="opacity-100 translate-y-0"
-                                 class="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-gradient-to-br from-emerald-50 to-blue-50 dark:from-emerald-500/5 dark:to-blue-500/5 p-5" aria-live="polite">
+                                 class="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/5 p-5" aria-live="polite">
                                 <div class="flex items-center gap-2 mb-3">
                                     <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white">
                                         <i class="ri-qr-code-2-line text-lg"></i>
                                     </div>
                                     <div>
-                                        <p class="text-sm font-bold text-emerald-800 dark:text-emerald-200">Bayar dengan QRIS</p>
-                                        <p class="text-[11px] text-emerald-600 dark:text-emerald-400">Scan & bayar instan</p>
+                                        <p class="text-sm font-bold text-emerald-800 dark:text-emerald-200">Pembayaran QRIS (Verifikasi Manual)</p>
+                                        <p class="text-[11px] text-emerald-600 dark:text-emerald-400">Bayar, lalu unggah bukti</p>
                                     </div>
                                 </div>
-                                <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 mb-4">
-                                    Scan QR code di bawah menggunakan aplikasi banking atau e-wallet Anda (GoPay, OVO, Dana, ShopeePay, dll).
-                                    Pembayaran akan terverifikasi otomatis setelah berhasil.
+                                <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                                    Scan QRIS milik pemilik kos sesuai instruksi pembayaran di atas (atau minta kode QRIS ke pengelola),
+                                    lalu unggah bukti pembayaran di bawah. Pengelola akan memverifikasi secara manual.
                                 </p>
-                                <div class="flex flex-col items-center gap-3">
-                                    <div class="p-3 bg-white rounded-2xl shadow-lg border border-emerald-100 dark:border-emerald-500/20">
-                                        @php
-                                            $qrCodeData = 'QRIS|TAGIHAN|' . $tagihan->bill_number . '|' . $tagihan->total;
-                                            $qrCode = 'https://api.qrserver.com/v1/create-qr-code/?data=' . urlencode($qrCodeData) . '&size=220x220';
-                                        @endphp
-                                        <img src="{{ $qrCode }}" alt="QRIS Tagihan {{ $tagihan->bill_number }}" class="rounded-lg" style="width: 220px; height: 220px;">
-                                    </div>
-                                    <div class="text-center">
-                                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">Total Tagihan</p>
-                                        <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">Rp {{ number_format($tagihan->total, 0, ',', '.') }}</p>
-                                    </div>
+                                <div class="mt-4 rounded-xl border border-emerald-100 dark:border-emerald-500/20 bg-white/70 dark:bg-white/5 p-4 text-center">
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">Total Pembayaran</p>
+                                    <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">Rp {{ number_format($tagihan->total, 0, ',', '.') }}</p>
+                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ $tagihan->bill_number }}</p>
                                 </div>
-                                <div class="mt-4 grid grid-cols-3 gap-2 text-center">
-                                    <div class="bg-white/60 dark:bg-white/5 rounded-lg p-2">
-                                        <i class="ri-flashlight-line text-emerald-600 dark:text-emerald-400 text-lg"></i>
-                                        <p class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5">Instan</p>
-                                    </div>
-                                    <div class="bg-white/60 dark:bg-white/5 rounded-lg p-2">
-                                        <i class="ri-shield-check-line text-emerald-600 dark:text-emerald-400 text-lg"></i>
-                                        <p class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5">Aman</p>
-                                    </div>
-                                    <div class="bg-white/60 dark:bg-white/5 rounded-lg p-2">
-                                        <i class="ri-bank-card-line text-emerald-600 dark:text-emerald-400 text-lg"></i>
-                                        <p class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5">Semua Bank</p>
-                                    </div>
-                                </div>
-                                <p class="mt-3 text-[11px] text-emerald-700 dark:text-emerald-300 text-center font-medium">Pembayaran QRIS otomatis tervalidasi sistem.</p>
+                                <p class="mt-3 text-[11px] text-emerald-700 dark:text-emerald-300 text-center font-medium">Status berubah setelah bukti diverifikasi pengelola.</p>
                             </div>
 
                             {{-- Proof Upload --}}
                             <div>
                                 <label for="proof_file" class="field-label" id="proof-label">
                                     Bukti Pembayaran
-                                    <span class="font-normal" x-text="method === 'transfer_bank' ? '(wajib — JPG/PNG/PDF, maks 5MB)' : '(opsional — JPG/PNG/PDF, maks 5MB)'"></span>
+                                    <span class="font-normal">(wajib — JPG/PNG/PDF, maks 5MB)</span>
                                 </label>
                                 <input id="proof_file" type="file" name="proof_file" accept="image/jpeg,image/png,image/webp,application/pdf"
                                        x-ref="proofInput"
-                                       x-bind:required="method === 'transfer_bank'"
+                                       required
                                        @change="handleProofChange($event)"
                                        aria-describedby="proof-feedback proof-hint"
                                        class="field-input file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-primary-50 dark:file:bg-primary-500/10 file:text-primary-600 dark:file:text-primary-300 hover:file:bg-primary-100 cursor-pointer">
-                                <p id="proof-hint" class="mt-1.5 text-meta">Unggah bukti jika diperlukan pengelola. Pastikan bukti jelas. Untuk Transfer Bank, bukti wajib diunggah.</p>
+                                <p id="proof-hint" class="mt-1.5 text-meta">Bukti wajib diunggah untuk Transfer Bank maupun QRIS manual. Pastikan nominal dan bukti terlihat jelas.</p>
 
                                 {{-- Client-side proof feedback --}}
                                 <div x-show="proof.name" x-cloak id="proof-feedback"

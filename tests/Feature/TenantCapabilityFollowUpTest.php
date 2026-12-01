@@ -11,6 +11,7 @@ use App\Models\Penghuni;
 use App\Models\Tagihan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
@@ -295,6 +296,7 @@ class TenantCapabilityFollowUpTest extends TestCase
             'tagihan_id' => $tagihan->id,
             'amount' => 1500000,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ])->assertRedirect();
 
         // Create untuk tagihan tenant lain DENY.
@@ -302,6 +304,7 @@ class TenantCapabilityFollowUpTest extends TestCase
             'tagihan_id' => $tagihanB->id,
             'amount' => 1500000,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ])->assertForbidden();
 
         // Tenant tidak boleh verify (hanya owner/admin).

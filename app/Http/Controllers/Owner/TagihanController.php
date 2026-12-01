@@ -9,6 +9,7 @@ use App\Models\Tagihan;
 use App\Services\AuditLogService;
 use App\Services\DownPaymentService;
 use App\Services\NotificationService;
+use App\Services\PaymentGateway\PaymentGatewayManager;
 use App\Services\SharedBillingService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -54,7 +55,20 @@ class TagihanController extends Controller
         $tagihan->load(['penghuni.user', 'kontrak', 'kamar.kos', 'pembayarans']);
         $user = request()->user();
 
-        return view($user->isTenant() ? 'tenant.tagihan.show' : 'owner.tagihan.show', compact('tagihan'));
+        $gateway = null;
+        if ($user->isTenant()) {
+            try {
+                $gateway = PaymentGatewayManager::driver();
+            } catch (\Throwable $e) {
+                // Fail-closed: gateway tidak dikonfigurasi -> fallback manual.
+                $gateway = null;
+            }
+        }
+
+        return view(
+            $user->isTenant() ? 'tenant.tagihan.show' : 'owner.tagihan.show',
+            compact('tagihan', 'gateway')
+        );
     }
 
     public function pay(Request $request)

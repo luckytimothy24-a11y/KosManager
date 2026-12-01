@@ -131,6 +131,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('pembayaran.proof')
         ->middleware('throttle:30,1');
 
+    Route::get('/pembayaran/{pembayaran}/proof/signed', [PembayaranController::class, 'downloadProofSigned'])
+        ->name('pembayaran.proof.signed')
+        ->middleware('signed');
+
     Route::get('/pembayaran/{pembayaran}/kuitansi', [PembayaranController::class, 'receipt'])
         ->name('pembayaran.receipt');
 });
@@ -487,6 +491,9 @@ Route::middleware(['auth', 'role:pencari', 'billing'])->prefix('tenant')->name('
     Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
     Route::get('pembayaran/{pembayaran}', [PembayaranController::class, 'show'])->name('pembayaran.show');
     Route::post('pembayaran', [TenantPembayaranController::class, 'store'])->name('pembayaran.store')->middleware('throttle:15,60');
+    Route::post('pembayaran/gateway', [TenantPembayaranController::class, 'gateway'])->name('pembayaran.gateway')->middleware('throttle:15,60');
+    Route::get('pembayaran/{pembayaran}/gateway', [TenantPembayaranController::class, 'gatewayShow'])->name('pembayaran.gateway.show');
+    Route::post('pembayaran/{pembayaran}/gateway/simulate', [TenantPembayaranController::class, 'gatewaySimulate'])->name('pembayaran.gateway.simulate')->middleware('throttle:10,60');
 
     Route::get('laporan', [TenantLaporanController::class, 'index'])->name('laporan.index');
 
@@ -524,4 +531,7 @@ Route::middleware(['auth', 'role:pencari'])->prefix('tenant')->name('tenant.')->
 require __DIR__.'/auth.php';
 if (file_exists(__DIR__.'/damage-report.php')) {
     require __DIR__.'/damage-report.php';
+}
+if (file_exists(__DIR__.'/work-order.php')) {
+    require __DIR__.'/work-order.php';
 }

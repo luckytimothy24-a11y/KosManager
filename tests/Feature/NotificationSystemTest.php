@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\NotificationService;
 use App\Support\NotificationType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -255,6 +256,7 @@ class NotificationSystemTest extends TestCase
             'tagihan_id' => $tagihan->id,
             'amount' => $tagihan->total,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ]);
 
         $response->assertRedirect();

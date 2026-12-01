@@ -69,6 +69,7 @@ class BookingPaymentPrerequisiteTest extends TestCase
     {
         return $this->actingAs($this->tenant)->post(route('tenant.booking.payment.store', $booking), array_merge([
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ], $overrides));
     }
 
@@ -337,6 +338,7 @@ class BookingPaymentPrerequisiteTest extends TestCase
         $this->withToken($tenantToken)
             ->postJson("/api/v1/bookings/{$booking->id}/payment", [
                 'payment_method' => 'qris',
+                'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
                 'verification_status' => 'approved',
                 'amount' => 1,
             ])

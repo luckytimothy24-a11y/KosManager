@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasIntegerRupiah;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MarketplaceItem extends Model
 {
-    use HasFactory;
+    use HasFactory, HasIntegerRupiah;
 
     protected $fillable = [
         'user_id',
@@ -25,7 +26,25 @@ class MarketplaceItem extends Model
 
     protected $casts = [
         'price' => 'decimal:2',
+        'price_rp' => 'integer',
     ];
+
+    /**
+     * @var array<string, string>
+     */
+    protected array $rupiahColumns = [
+        'price' => 'price_rp',
+    ];
+
+    public function getPriceAttribute($value): ?int
+    {
+        return $this->getRupiahValue('price', $value);
+    }
+
+    public function setPriceAttribute($value): void
+    {
+        $this->setRupiahValue('price', $value);
+    }
 
     public const STATUS_AVAILABLE = 'available';
 

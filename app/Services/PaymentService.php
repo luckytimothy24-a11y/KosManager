@@ -7,6 +7,8 @@ use App\Models\Pembayaran;
 use App\Models\Penghuni;
 use App\Models\Tagihan;
 use App\Models\User;
+use App\Services\PaymentGateway\PaymentGatewayContract;
+use App\Services\PaymentGateway\PaymentGatewayManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -169,7 +171,8 @@ class PaymentService
             ];
         }
 
-        if ($paymentMethod === 'transfer_bank' && ! $proofPath) {
+        // QRIS manual tidak melewati gateway, jadi tetap wajib bukti.
+        if (! $proofPath) {
             return [
                 'ok' => false,
                 'error' => 'proof_required',
@@ -283,5 +286,151 @@ class PaymentService
             ->exists();
 
         return $hasOwnership ? $tagihan : null;
+    }
+
+    /**
+     * Buat pembayaran via payment gateway (QRIS/VA).
+     *
+     * @return array{ok: bool, error?: string, message?: string, pembayaran?: Pembayaran, tagihan?: Tagihan, instructions?: array}
+     */
+    public function createGateway(array $payload): array
+    {
+        $penghuni = $payload['penghuni'];
+        $tagihan = $payload['tagihan'];
+
+        try {
+            $gateway = PaymentGatewayManager::driver();
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => 'gateway_unavailable', 'message' => $e->getMessage()];
+        }
+
+        $saved = \DB::transaction(function () use ($payload, $penghuni, $tagihan, $gateway) {
+            $locked = Tagihan::whereKey($tagihan->id)->lockForUpdate()->first();
+
+            if (! $locked || ! in_array($locked->status, Tagihan::PAYABLE)) {
+                return 'terminal';
+            }
+
+            $hasActivePayment = Pembayaran::where('tagihan_id', $locked->id)
+                ->whereIn('verification_status', Pembayaran::ACTIVE_VERIFICATIONS)
+                ->exists();
+
+            if ($hasActivePayment) {
+                return 'duplicate';
+            }
+
+            $amount = round((float) ($payload['amount'] ?? 0), 2);
+            $total = round((float) $locked->total, 2);
+
+            if ($amount <= 0 || $amount !== $total) {
+                return 'invalid_amount';
+            }
+
+            $paymentNumber = 'PY-'.strtoupper(Str::random(12));
+            $previousStatus = $locked->status;
+            $penalty = $locked->penalty !== null ? (int) round((float) $locked->penalty) : 0;
+
+            $pembayaran = Pembayaran::create([
+                'payment_number' => $paymentNumber,
+                'tagihan_id' => $locked->id,
+                'penghuni_id' => $penghuni->id,
+                'amount' => $amount,
+                'rent_amount' => max(0, (int) $amount - $penalty),
+                'penalty_amount' => $penalty,
+                'payment_date' => now(),
+                'payment_method' => $this->gatewayPaymentMethod($gateway),
+                'verification_status' => Pembayaran::STATUS_PENDING,
+                'active_payment_key' => $locked->id,
+                'gateway_provider' => $gateway->id(),
+                'notes' => $payload['notes'] ?? null,
+            ]);
+
+            $locked->update(['status' => Tagihan::STATUS_PAYMENT_PENDING]);
+
+            return [$locked, $pembayaran, $gateway, $previousStatus];
+        });
+
+        if ($saved === 'terminal') {
+            return ['ok' => false, 'error' => 'terminal', 'message' => 'Tagihan ini tidak dapat dibayar.'];
+        }
+        if ($saved === 'duplicate') {
+            return ['ok' => false, 'error' => 'duplicate', 'message' => 'Tagihan ini tidak dapat dibayar (sudah ada pembayaran aktif).'];
+        }
+        if ($saved === 'invalid_amount') {
+            return ['ok' => false, 'error' => 'invalid_amount', 'message' => 'Nominal pembayaran harus sesuai total tagihan.'];
+        }
+        if (! is_array($saved)) {
+            return ['ok' => false, 'error' => 'unknown', 'message' => 'Gagal membuat pembayaran.'];
+        }
+
+        [$locked, $pembayaran, $gateway, $previousStatus] = $saved;
+
+        try {
+            $charge = $gateway->createCharge([
+                'payment_number' => $pembayaran->payment_number,
+                'amount' => (int) $pembayaran->amount,
+                'description' => 'Sewa Kos',
+                'customer_name' => $penghuni->user->name ?? 'Pencari Kos',
+                'customer_email' => $penghuni->user->email ?? '',
+                'customer_phone' => $penghuni->user->phone ?? '',
+            ]);
+
+            $pembayaran->update([
+                'gateway_reference' => $charge['reference'] ?? null,
+                'gateway_instructions' => json_encode($charge),
+                'gateway_expires_at' => now()->addHours((int) (config('payment-gateway.providers.'.config('payment-gateway.default').'.lifetime_hours') ?? 24)),
+            ]);
+        } catch (\Throwable $e) {
+            \Log::warning('Gateway charge failed: '.$e->getMessage());
+
+            // Kompensasi: jangan tinggalkan tagihan/pembayaran menggantung.
+            \DB::transaction(function () use ($pembayaran, $locked, $previousStatus, $e) {
+                $freshPayment = Pembayaran::whereKey($pembayaran->id)->lockForUpdate()->first();
+
+                if ($freshPayment && $freshPayment->verification_status === Pembayaran::STATUS_PENDING) {
+                    $freshPayment->update([
+                        'verification_status' => Pembayaran::STATUS_REJECTED,
+                        'active_payment_key' => null,
+                        'admin_notes' => 'Gagal membuat charge gateway: '.$e->getMessage(),
+                    ]);
+                }
+
+                $freshTagihan = Tagihan::whereKey($locked->id)->lockForUpdate()->first();
+
+                if ($freshTagihan && $freshTagihan->status === Tagihan::STATUS_PAYMENT_PENDING) {
+                    $freshTagihan->update(['status' => $previousStatus]);
+                }
+            });
+
+            return [
+                'ok' => false,
+                'error' => 'charge_failed',
+                'message' => 'Gagal membuat pembayaran online. Silakan coba lagi atau gunakan transfer manual.',
+            ];
+        }
+
+        $kosOwner = $locked->kamar->kos->owner_id;
+        if ($kosOwner) {
+            NotificationService::paymentSubmitted($kosOwner, $penghuni->user->name, $locked->bill_number);
+        }
+        AuditLogService::create('Pembayaran', "Pembayaran gateway untuk tagihan {$locked->bill_number} dibuat oleh {$penghuni->user->name}", ['tagihan_id' => $locked->id, 'pembayaran_id' => $pembayaran->id]);
+
+        return [
+            'ok' => true,
+            'pembayaran' => $pembayaran->fresh(),
+            'tagihan' => $locked,
+            'instructions' => $charge,
+        ];
+    }
+
+    /**
+     * Nilai payment_method harus lolos CHECK constraint tabel pembayarans.
+     * Driver dengan metode di luar whitelist dipetakan ke QRIS.
+     */
+    private function gatewayPaymentMethod(PaymentGatewayContract $gateway): string
+    {
+        $method = $gateway->paymentMethod();
+
+        return in_array($method, ['transfer_bank', 'qris', 'e_wallet'], true) ? $method : 'qris';
     }
 }

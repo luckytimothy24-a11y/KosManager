@@ -115,7 +115,7 @@ class Phase44TenantMarketplaceTest extends TestCase
         $response->assertSee('Bukti Pembayaran');
         $response->assertSee('name="payment_method" value="transfer_bank"', false);
         $response->assertSee('name="payment_method" value="qris"', false);
-        $response->assertDontSee('Bayar Online');
+        $response->assertSee('Bayar Online');
         $response->assertDontSee('E-Wallet / QRIS');
     }
 
@@ -173,7 +173,7 @@ class Phase44TenantMarketplaceTest extends TestCase
         $response->assertSee('QRIS');
         $response->assertSee('Pembayaran QRIS');
         $response->assertDontSee('name="payment_method" value="e_wallet"', false);
-        $response->assertDontSee('Bayar Online');
+        $response->assertSee('Bayar Online');
         $response->assertDontSee('Buat Pembayaran Online');
     }
 
@@ -270,7 +270,7 @@ class Phase44TenantMarketplaceTest extends TestCase
         $response->assertSessionHasErrors('amount');
     }
 
-    public function test_only_cash_payment_method_valid(): void
+    public function test_payment_method_and_proof_validation_rules(): void
     {
         // e_wallet stays rejected until product decision
         $tagihan = Tagihan::factory()->create([
@@ -309,8 +309,8 @@ class Phase44TenantMarketplaceTest extends TestCase
         $response->assertSessionHasErrors('payment_method');
         $this->assertDatabaseMissing('pembayarans', ['tagihan_id' => $tagihan2->id]);
 
-        // cash without proof → accepted
-        $tagihanCash = Tagihan::factory()->create([
+        // QRIS manual without proof → rejected
+        $tagihanNoProof = Tagihan::factory()->create([
             'penghuni_id' => $this->penghuni->id,
             'kontrak_id' => $this->kontrak->id,
             'kamar_id' => $this->kamar->id,
@@ -319,14 +319,33 @@ class Phase44TenantMarketplaceTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->tenant)->post(route('tenant.pembayaran.store'), [
-            'tagihan_id' => $tagihanCash->id,
+            'tagihan_id' => $tagihanNoProof->id,
             'amount' => 500000,
             'payment_method' => 'qris',
         ]);
 
+        $response->assertSessionHasErrors('proof_file');
+        $this->assertDatabaseMissing('pembayarans', ['tagihan_id' => $tagihanNoProof->id]);
+
+        // QRIS manual + proof → accepted
+        $tagihanQris = Tagihan::factory()->create([
+            'penghuni_id' => $this->penghuni->id,
+            'kontrak_id' => $this->kontrak->id,
+            'kamar_id' => $this->kamar->id,
+            'status' => 'unpaid',
+            'total' => 500000,
+        ]);
+
+        $response = $this->actingAs($this->tenant)->post(route('tenant.pembayaran.store'), [
+            'tagihan_id' => $tagihanQris->id,
+            'amount' => 500000,
+            'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti_qris.pdf', 100, 'application/pdf'),
+        ]);
+
         $response->assertRedirect();
         $this->assertDatabaseHas('pembayarans', [
-            'tagihan_id' => $tagihanCash->id,
+            'tagihan_id' => $tagihanQris->id,
             'payment_method' => 'qris',
         ]);
 
@@ -352,8 +371,8 @@ class Phase44TenantMarketplaceTest extends TestCase
             'payment_method' => 'transfer_bank',
         ]);
 
-        // transfer_bank without proof → rejected (required_if)
-        $tagihanNoProof = Tagihan::factory()->create([
+        // transfer_bank without proof → rejected
+        $tagihanTransferNoProof = Tagihan::factory()->create([
             'penghuni_id' => $this->penghuni->id,
             'kontrak_id' => $this->kontrak->id,
             'kamar_id' => $this->kamar->id,
@@ -362,13 +381,13 @@ class Phase44TenantMarketplaceTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->tenant)->post(route('tenant.pembayaran.store'), [
-            'tagihan_id' => $tagihanNoProof->id,
+            'tagihan_id' => $tagihanTransferNoProof->id,
             'amount' => 500000,
             'payment_method' => 'transfer_bank',
         ]);
 
         $response->assertSessionHasErrors('proof_file');
-        $this->assertDatabaseMissing('pembayarans', ['tagihan_id' => $tagihanNoProof->id]);
+        $this->assertDatabaseMissing('pembayarans', ['tagihan_id' => $tagihanTransferNoProof->id]);
     }
 
     // ── Payment Verification ────────────────────────────────

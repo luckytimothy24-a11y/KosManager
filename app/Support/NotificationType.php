@@ -28,6 +28,8 @@ class NotificationType
 
     public const KOS_MODERATION = 'kos_moderation';
 
+    public const WORK_ORDER = 'work_order';
+
     public static function label(string $type): string
     {
         return match ($type) {
@@ -43,6 +45,7 @@ class NotificationType
             self::IDENTITY => 'Identitas',
             self::DAMAGE_REPORT => 'Lapor Kerusakan',
             self::KOS_MODERATION => 'Moderasi Kos',
+            self::WORK_ORDER => 'Work Order',
             default => 'Lainnya',
         };
     }
@@ -62,6 +65,7 @@ class NotificationType
             self::IDENTITY => self::label(self::IDENTITY),
             self::DAMAGE_REPORT => self::label(self::DAMAGE_REPORT),
             self::KOS_MODERATION => self::label(self::KOS_MODERATION),
+            self::WORK_ORDER => self::label(self::WORK_ORDER),
         ];
     }
 }

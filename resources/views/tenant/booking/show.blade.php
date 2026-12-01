@@ -710,10 +710,10 @@
                             <div>
                                 <label for="proof_file" class="field-label">
                                     Bukti Pembayaran
-                                    <span class="font-normal" x-text="method === 'transfer_bank' ? '(wajib — JPG/PNG/PDF, maks 5MB)' : '(disarankan — JPG/PNG/PDF, maks 5MB)'"></span>
+                                    <span class="font-normal">(wajib — JPG/PNG/PDF, maks 5MB)</span>
                                 </label>
                                 <input type="file" id="proof_file" name="proof_file" x-ref="proofInput" accept=".jpg,.jpeg,.png,.pdf"
-                                       x-bind:required="method === 'transfer_bank'"
+                                       required
                                        @change="handleProofChange($event)"
                                        class="field-input file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer">
                                 <div x-show="proof.name" x-cloak class="mt-2 space-y-2">

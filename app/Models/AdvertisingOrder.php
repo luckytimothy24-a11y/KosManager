@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\HasIntegerRupiah;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class AdvertisingOrder extends Model
 {
-    use HasFactory;
+    use HasFactory, HasIntegerRupiah;
 
     public const STATUS_PENDING = 'pending';
 
@@ -32,9 +33,27 @@ class AdvertisingOrder extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'amount_rp' => 'integer',
         'paid_at' => 'datetime',
         'refunded_at' => 'datetime',
     ];
+
+    /**
+     * @var array<string, string>
+     */
+    protected array $rupiahColumns = [
+        'amount' => 'amount_rp',
+    ];
+
+    public function getAmountAttribute($value): ?int
+    {
+        return $this->getRupiahValue('amount', $value);
+    }
+
+    public function setAmountAttribute($value): void
+    {
+        $this->setRupiahValue('amount', $value);
+    }
 
     public function campaign()
     {

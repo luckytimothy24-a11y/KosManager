@@ -81,7 +81,7 @@ class BookingPaymentMethodCleanupTest extends TestCase
 
         $this->assertStringContainsString('role="radiogroup"', $html);
         $this->assertStringContainsString('wajib unggah bukti transfer', strtolower($html));
-        $this->assertStringContainsString('(opsional', strtolower($html));
+        $this->assertStringContainsString('(wajib', strtolower($html));
     }
 
     public function test_historical_e_wallet_label_still_renders(): void
@@ -118,19 +118,31 @@ class BookingPaymentMethodCleanupTest extends TestCase
         $this->assertDatabaseMissing('pembayarans', ['booking_id' => $booking->id]);
     }
 
-    public function test_web_qris_without_proof_is_accepted(): void
+    public function test_web_qris_without_proof_is_rejected(): void
     {
         $booking = $this->makeBooking('pending', 1500000.0);
 
         $this->actingAs($this->tenant)
             ->post(route('tenant.booking.payment.store', $booking), ['payment_method' => 'qris'])
-            ->assertRedirect();
+            ->assertSessionHasErrors('proof_file');
+
+        $this->assertDatabaseMissing('pembayarans', ['booking_id' => $booking->id]);
+    }
+
+    public function test_web_qris_with_proof_is_accepted(): void
+    {
+        $booking = $this->makeBooking('pending', 1500000.0);
+
+        $this->actingAs($this->tenant)->post(route('tenant.booking.payment.store', $booking), [
+            'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti_qris.pdf', 50, 'application/pdf'),
+        ])->assertRedirect();
 
         $payment = Pembayaran::where('booking_id', $booking->id)->firstOrFail();
         $this->assertSame('qris', $payment->payment_method);
         $this->assertSame('pending', $payment->verification_status);
         $this->assertEquals(1500000.0, (float) $payment->amount);
-        $this->assertNull($payment->proof_file);
+        $this->assertNotNull($payment->proof_file);
     }
 
     public function test_web_transfer_bank_with_proof_is_accepted(): void
@@ -178,13 +190,30 @@ class BookingPaymentMethodCleanupTest extends TestCase
         $this->assertDatabaseMissing('pembayarans', ['booking_id' => $booking->id]);
     }
 
-    public function test_api_qris_without_proof_is_accepted(): void
+    public function test_api_qris_without_proof_returns_422(): void
     {
         $booking = $this->makeBooking('pending', 1500000.0);
 
         $response = $this->actingAs($this->tenant)->postJson(
             '/api/v1/bookings/'.$booking->id.'/payment',
             ['payment_method' => 'qris']
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('proof_file');
+        $this->assertDatabaseMissing('pembayarans', ['booking_id' => $booking->id]);
+    }
+
+    public function test_api_qris_with_proof_is_accepted(): void
+    {
+        $booking = $this->makeBooking('pending', 1500000.0);
+
+        $response = $this->actingAs($this->tenant)->postJson(
+            '/api/v1/bookings/'.$booking->id.'/payment',
+            [
+                'payment_method' => 'qris',
+                'proof_file' => UploadedFile::fake()->create('bukti_qris_api.pdf', 50, 'application/pdf'),
+            ]
         );
 
         $response->assertStatus(201);
@@ -195,6 +224,7 @@ class BookingPaymentMethodCleanupTest extends TestCase
         ]);
         $payment = Pembayaran::where('booking_id', $booking->id)->firstOrFail();
         $this->assertEquals(1500000.0, (float) $payment->amount);
+        $this->assertNotNull($payment->proof_file);
     }
 
     public function test_api_transfer_bank_with_proof_is_accepted(): void
@@ -241,15 +271,27 @@ class BookingPaymentMethodCleanupTest extends TestCase
         $this->assertSame('proof_required', $result['error'] ?? null);
     }
 
-    public function test_payment_service_accepts_qris_without_proof(): void
+    public function test_payment_service_rejects_qris_without_proof(): void
     {
         $booking = $this->makeBooking();
         $service = app(PaymentService::class);
 
         $result = $service->createForBooking($booking, $this->tenant, 'qris', null, null);
 
+        $this->assertFalse($result['ok'] ?? false);
+        $this->assertSame('proof_required', $result['error'] ?? null);
+    }
+
+    public function test_payment_service_accepts_qris_with_proof(): void
+    {
+        $booking = $this->makeBooking();
+        $service = app(PaymentService::class);
+
+        $result = $service->createForBooking($booking, $this->tenant, 'qris', 'bukti-pembayaran/qris.pdf', null);
+
         $this->assertTrue($result['ok'] ?? false);
         $this->assertSame('qris', $result['pembayaran']->payment_method);
+        $this->assertSame('bukti-pembayaran/qris.pdf', $result['pembayaran']->proof_file);
     }
 
     // ── Factory / seeder hygiene ──────────────────────────────
