@@ -228,8 +228,8 @@ class TenantBookingStartDateTest extends TestCase
 
     public function test_server_accepts_end_date_following_start_date(): void
     {
-        $start = '2026-11-30';
-        $end = '2026-12-31'; // mengikuti monthly
+        $start = Carbon::today()->addDays(5)->toDateString();
+        $end = Carbon::today()->addDays(5)->addMonthNoOverflow()->toDateString(); // mengikuti monthly
 
         $this->storeBooking([
             'start_date' => $start,

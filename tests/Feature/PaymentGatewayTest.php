@@ -138,9 +138,9 @@ class PaymentGatewayTest extends TestCase
 
     // ---------------------------------------------------------------- F3: tenant payment flow (cash only)
 
-    public function test_gateway_payment_creation_route_is_removed(): void
+    public function test_gateway_payment_creation_route_is_available(): void
     {
-        $this->assertFalse(Route::has('tenant.pembayaran.gateway'));
+        $this->assertTrue(Route::has('tenant.pembayaran.gateway'));
     }
 
     public function test_tenant_submits_cash_payment_through_manual_store(): void

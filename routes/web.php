@@ -491,6 +491,8 @@ Route::middleware(['auth', 'role:pencari', 'billing'])->prefix('tenant')->name('
     Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
     Route::get('pembayaran/{pembayaran}', [PembayaranController::class, 'show'])->name('pembayaran.show');
     Route::post('pembayaran', [TenantPembayaranController::class, 'store'])->name('pembayaran.store')->middleware('throttle:15,60');
+    Route::post('pembayaran/gateway', [TenantPembayaranController::class, 'gateway'])->name('pembayaran.gateway')->middleware('throttle:15,60');
+    Route::get('pembayaran/{pembayaran}/gateway', [TenantPembayaranController::class, 'gatewayShow'])->name('pembayaran.gateway.show');
 
     Route::get('laporan', [TenantLaporanController::class, 'index'])->name('laporan.index');
 
