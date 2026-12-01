@@ -126,7 +126,7 @@
                                        ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-200'
                                        : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-white/[0.08] dark:text-slate-400'">
                                 <input type="radio" id="pay-method-qris" name="payment_method" value="qris" x-model="method" class="sr-only">
-                                <i class="ri-qr-code-2-line text-base"></i> QRIS
+                                <i class="ri-qr-code-2-line text-base"></i> QRIS Manual
                             </label>
                         </div>
                     </div>
@@ -167,14 +167,11 @@
                     <div>
                         <label for="proof_file" class="field-label">
                             Bukti Pembayaran
-                            <span class="font-normal">
-                                <template x-if="method === 'qris'">(opsional)</template>
-                                <template x-if="method === 'transfer_bank'">(wajib)</template>
-                            </span>
+                            <span class="font-normal">(wajib — JPG/PNG/PDF, maks 5MB)</span>
                         </label>
                         <input id="proof_file" type="file" name="proof_file" accept="image/jpeg,image/png,image/webp,application/pdf"
                                x-ref="proofInput"
-                               x-bind:required="method === 'transfer_bank'"
+                               required
                                @change="handleProofChange($event)"
                                aria-describedby="proof-feedback"
                                class="field-input mt-1.5 file:mr-3 file:cursor-pointer file:border-0 file:bg-primary-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-primary-600 hover:file:bg-primary-100 dark:file:bg-primary-500/10 dark:file:text-primary-300">

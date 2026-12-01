@@ -33,7 +33,8 @@ class MidtransSnapGateway implements PaymentGatewayContract
 
     public function paymentMethod(): string
     {
-        return $this->config['payment_method'] ?? 'midtrans_snap';
+        // Harus sesuai CHECK constraint pembayarans.payment_method.
+        return $this->config['payment_method'] ?? 'qris';
     }
 
     public function createCharge(array $order): array
@@ -58,13 +59,13 @@ class MidtransSnapGateway implements PaymentGatewayContract
             ],
         ];
 
-        $snapToken = Snap::getSnapToken($params);
+        $transaction = Snap::createTransaction($params);
 
         return [
             'reference' => $order['payment_number'],
-            'snap_token' => $snapToken,
-            'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/'.$snapToken,
-            'instructions' => 'Bayar melalui Midtrans Snap (VA/QRIS/E-Wallet).',
+            'snap_token' => $transaction->token ?? null,
+            'redirect_url' => $transaction->redirect_url ?? null,
+            'instructions' => 'Bayar melalui Midtrans Snap (QRIS/VA/E-Wallet).',
         ];
     }
 

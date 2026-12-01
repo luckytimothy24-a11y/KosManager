@@ -117,12 +117,25 @@ class TransferBankPaymentTest extends TestCase
         $this->assertDatabaseCount('pembayarans', 0);
     }
 
-    public function test_cash_payment_still_works_without_proof(): void
+    public function test_manual_qris_payment_requires_proof(): void
     {
         $response = $this->actingAs($this->tenant)->post(route('tenant.pembayaran.store'), [
             'tagihan_id' => $this->tagihan->id,
             'amount' => 800000,
             'payment_method' => 'qris',
+        ]);
+
+        $response->assertSessionHasErrors('proof_file');
+        $this->assertDatabaseCount('pembayarans', 0);
+    }
+
+    public function test_manual_qris_payment_with_proof_is_accepted(): void
+    {
+        $response = $this->actingAs($this->tenant)->post(route('tenant.pembayaran.store'), [
+            'tagihan_id' => $this->tagihan->id,
+            'amount' => 800000,
+            'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti-qris.pdf', 100, 'application/pdf'),
         ]);
 
         $response->assertRedirect();

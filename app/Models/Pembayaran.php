@@ -250,6 +250,46 @@ class Pembayaran extends Model
     }
 
     /**
+     * Payload charge gateway yang tersimpan sebagai JSON.
+     * Data legacy berupa teks biasa akan menghasilkan array kosong.
+     *
+     * @return array<string, mixed>
+     */
+    public function gatewayPayload(): array
+    {
+        $raw = $this->gateway_instructions;
+
+        if (! is_string($raw) || trim($raw) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Instruksi yang aman ditampilkan ke pengguna (bukan dump JSON).
+     */
+    public function gatewayInstructionText(): ?string
+    {
+        $text = $this->gatewayPayload()['instructions'] ?? null;
+
+        if (is_string($text) && $text !== '') {
+            return $text;
+        }
+
+        return $this->gateway_instructions ?: null;
+    }
+
+    public function gatewayRedirectUrl(): ?string
+    {
+        $url = $this->gatewayPayload()['redirect_url'] ?? null;
+
+        return is_string($url) && $url !== '' ? $url : null;
+    }
+
+    /**
      * Kebijakan riwayat bukti bayar:
      * - Record pembayaran TIDAK dihapus (audit trail).
      * - Saat proof_file diganti pada record yang sama, file lama dihapus

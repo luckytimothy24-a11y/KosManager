@@ -76,10 +76,10 @@
                         </div>
                     @endif
                     {{-- Gateway online (jika diaktifkan) --}}
-                    @if($pembayaran->isFromGateway() && $pembayaran->verification_status === 'pending' && $pembayaran->gateway_instructions)
+                    @if($pembayaran->isFromGateway() && $pembayaran->verification_status === 'pending' && $pembayaran->gatewayInstructionText())
                         <div class="p-4 rounded-xl bg-primary-50/70 dark:bg-primary-500/10 border border-primary-100 dark:border-primary-500/20">
-                            <p class="text-label text-primary-700 dark:text-primary-300 mb-1.5"><i class="ri-qr-code-line mr-1"></i>Instruksi Pembayaran Online</p>
-                            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ $pembayaran->gateway_instructions }}</p>
+                            <p class="text-label text-primary-700 dark:text-primary-300 mb-1.5"><i class="ri-secure-payment-line mr-1"></i>Instruksi Pembayaran Online</p>
+                            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ $pembayaran->gatewayInstructionText() }}</p>
                             @if($pembayaran->gateway_expires_at)
                                 <p class="mt-2 text-meta flex items-center gap-1">
                                     <i class="ri-time-line"></i> Berlaku hingga {{ $pembayaran->gateway_expires_at->translatedFormat('d M Y H:i') }} WIB
@@ -88,6 +88,9 @@
                             <p class="mt-2 text-meta flex items-center gap-1">
                                 <i class="ri-checkbox-circle-line"></i> Setelah Anda membayar, status akan diperbarui setelah pembayaran terkonfirmasi.
                             </p>
+                            <a href="{{ route('tenant.pembayaran.gateway.show', $pembayaran) }}" class="btn-secondary mt-3 w-full">
+                                <i class="ri-external-link-line"></i> Lihat Instruksi Lengkap
+                            </a>
                         </div>
                     @elseif($pembayaran->isFromGateway() && $pembayaran->verification_status === 'pending')
                         <div class="p-4 rounded-xl bg-yellow-50/70 dark:bg-yellow-500/[0.06] border border-yellow-100 dark:border-yellow-500/20 text-sm text-yellow-800 dark:text-yellow-300 flex items-start gap-2">

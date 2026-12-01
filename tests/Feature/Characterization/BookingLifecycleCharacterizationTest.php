@@ -81,7 +81,7 @@ class BookingLifecycleCharacterizationTest extends TestCase
         $this->assertDatabaseMissing('penghunis', ['user_id' => $this->tenant->id, 'status' => 'active']);
 
         // DP dibayar dan diverifikasi owner; booking TETAP pending.
-        $pay = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris');
+        $pay = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf');
         $this->assertTrue($pay['ok'], $pay['message'] ?? 'payment failed');
         $this->actingAs($this->owner)->post(route('owner.pembayaran.verify', $pay['pembayaran']))->assertRedirect();
         $this->assertSame('pending', $booking->fresh()->status);

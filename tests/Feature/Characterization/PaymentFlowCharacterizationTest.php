@@ -122,12 +122,14 @@ class PaymentFlowCharacterizationTest extends TestCase
             'tagihan_id' => $this->tagihan->id,
             'amount' => 1500000,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ])->assertRedirect();
 
         $this->actingAs($this->tenant)->post(route('tenant.pembayaran.store'), [
             'tagihan_id' => $this->tagihan->id,
             'amount' => 1500000,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ])->assertSessionHasErrors('amount');
 
         $this->assertSame(1, Pembayaran::where('tagihan_id', $this->tagihan->id)->count());

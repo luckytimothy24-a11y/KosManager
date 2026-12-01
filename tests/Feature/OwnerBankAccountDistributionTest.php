@@ -76,7 +76,7 @@ class OwnerBankAccountDistributionTest extends TestCase
 
     private function payAndApprove(Booking $booking): Pembayaran
     {
-        $pay = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris');
+        $pay = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf');
         $this->assertTrue($pay['ok'], $pay['message'] ?? 'pay failed');
 
         $this->actingAs($this->owner)->post(route('owner.pembayaran.verify', $pay['pembayaran']));
@@ -174,7 +174,7 @@ class OwnerBankAccountDistributionTest extends TestCase
             'end_date' => today()->addMonths(2),
         ]);
 
-        $pay = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris');
+        $pay = app(PaymentService::class)->createForBooking($booking, $this->tenant, 'qris', 'proofs/payment.pdf');
         // Verify oleh owner B (pemilik kos) — owner A tidak punya scope
         $this->actingAs($ownerB)->post(route('owner.pembayaran.verify', $pay['pembayaran']));
 
@@ -303,7 +303,7 @@ class OwnerBankAccountDistributionTest extends TestCase
             $booking,
             $this->tenant,
             'qris',
-            null,
+            'proofs/payment.pdf',
             null
         );
         // Tidak ada amount di request — server pakai booking.price

@@ -62,7 +62,7 @@ class FundsFlowCharacterizationTest extends TestCase
             'rental_type' => 'monthly',
         ]);
 
-        $pay = app(PaymentService::class)->createForBooking($booking, $tenant, 'qris');
+        $pay = app(PaymentService::class)->createForBooking($booking, $tenant, 'qris', 'proofs/payment.pdf');
         $this->assertTrue($pay['ok'], $pay['message'] ?? 'payment failed');
         $pembayaran = $pay['pembayaran'];
 

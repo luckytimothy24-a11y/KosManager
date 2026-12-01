@@ -66,6 +66,8 @@ return new class extends Migration
         DB::statement('DROP TABLE "users"');
         DB::statement('ALTER TABLE "users_technician_upgrade" RENAME TO "users"');
 
+        $this->restoreIndexes();
+
         Schema::enableForeignKeyConstraints();
     }
 
@@ -85,6 +87,18 @@ return new class extends Migration
         DB::statement('DROP TABLE "users"');
         DB::statement('ALTER TABLE "users_technician_downgrade" RENAME TO "users"');
 
+        $this->restoreIndexes();
+
         Schema::enableForeignKeyConstraints();
+    }
+
+    /**
+     * Rebuild tabel SQLite menghapus index yang tidak dideklarasikan ulang.
+     * Kembalikan invariant penting: email unik + index pencarian NIK.
+     */
+    private function restoreIndexes(): void
+    {
+        DB::statement('CREATE UNIQUE INDEX IF NOT EXISTS "users_email_unique" ON "users" ("email")');
+        DB::statement('CREATE INDEX IF NOT EXISTS "users_identity_number_hash_index" ON "users" ("identity_number_hash")');
     }
 };

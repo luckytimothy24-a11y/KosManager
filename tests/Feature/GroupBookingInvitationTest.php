@@ -58,7 +58,7 @@ class GroupBookingInvitationTest extends TestCase
 
     private function approve(Booking $booking): Booking
     {
-        $pay = app(PaymentService::class)->createForBooking($booking, $this->primary, 'qris');
+        $pay = app(PaymentService::class)->createForBooking($booking, $this->primary, 'qris', 'proofs/payment.pdf');
         $this->assertTrue($pay['ok'], $pay['message'] ?? 'payment failed');
         $this->actingAs($this->owner)->post(route('owner.pembayaran.verify', $pay['pembayaran']));
 

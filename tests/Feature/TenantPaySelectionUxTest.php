@@ -369,6 +369,7 @@ class TenantPaySelectionUxTest extends TestCase
             'tagihan_id' => $tagihan2->id,
             'amount' => 700000,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
             'notes' => 'Halo Owner, saya ingin menanyakan pembayaran tagihan ini.',
         ]);
 
@@ -421,6 +422,7 @@ class TenantPaySelectionUxTest extends TestCase
             'tagihan_id' => $tagihan2->id,
             'amount' => 700000,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ]);
 
         $response->assertRedirect();
@@ -554,6 +556,7 @@ class TenantPaySelectionUxTest extends TestCase
             'tagihan_id' => $this->tagihan->id,
             'amount' => 800000,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ]);
         $response1->assertRedirect();
         $this->assertDatabaseHas('pembayarans', [
@@ -566,6 +569,7 @@ class TenantPaySelectionUxTest extends TestCase
             'tagihan_id' => $tagihan2->id,
             'amount' => 600000,
             'payment_method' => 'qris',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
         ]);
         $response2->assertRedirect();
         $this->assertDatabaseHas('pembayarans', [

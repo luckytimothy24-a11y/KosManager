@@ -28,12 +28,12 @@ class StoreBookingPaymentRequest extends FormRequest
     {
         return [
             'payment_method' => ['required', 'in:qris,transfer_bank'],
+            // QRIS manual tidak lewat gateway, jadi bukti tetap wajib.
             'proof_file' => [
-                'nullable',
+                'required',
                 'file',
                 'mimes:jpg,jpeg,png,pdf',
                 'max:5120',
-                'required_if:payment_method,transfer_bank',
             ],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];

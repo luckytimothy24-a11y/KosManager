@@ -7,6 +7,7 @@ use App\Models\Pembayaran;
 use App\Models\Penghuni;
 use App\Models\Tagihan;
 use App\Models\User;
+use App\Services\PaymentGateway\PaymentGatewayContract;
 use App\Services\PaymentGateway\PaymentGatewayManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -170,7 +171,8 @@ class PaymentService
             ];
         }
 
-        if ($paymentMethod === 'transfer_bank' && ! $proofPath) {
+        // QRIS manual tidak melewati gateway, jadi tetap wajib bukti.
+        if (! $proofPath) {
             return [
                 'ok' => false,
                 'error' => 'proof_required',
@@ -325,16 +327,18 @@ class PaymentService
             }
 
             $paymentNumber = 'PY-'.strtoupper(Str::random(12));
+            $previousStatus = $locked->status;
+            $penalty = $locked->penalty !== null ? (int) round((float) $locked->penalty) : 0;
 
             $pembayaran = Pembayaran::create([
                 'payment_number' => $paymentNumber,
                 'tagihan_id' => $locked->id,
                 'penghuni_id' => $penghuni->id,
-                'amount' => $payload['amount'],
-                'rent_amount' => $locked->penalty !== null ? round((float) $payload['amount'] - (float) $locked->penalty, 2) : round((float) $payload['amount'], 2),
-                'penalty_amount' => $locked->penalty !== null ? round((float) $locked->penalty, 2) : 0,
+                'amount' => $amount,
+                'rent_amount' => max(0, (int) $amount - $penalty),
+                'penalty_amount' => $penalty,
                 'payment_date' => now(),
-                'payment_method' => $gateway->paymentMethod(),
+                'payment_method' => $this->gatewayPaymentMethod($gateway),
                 'verification_status' => Pembayaran::STATUS_PENDING,
                 'active_payment_key' => $locked->id,
                 'gateway_provider' => $gateway->id(),
@@ -343,7 +347,7 @@ class PaymentService
 
             $locked->update(['status' => Tagihan::STATUS_PAYMENT_PENDING]);
 
-            return [$locked, $pembayaran, $gateway];
+            return [$locked, $pembayaran, $gateway, $previousStatus];
         });
 
         if ($saved === 'terminal') {
@@ -359,7 +363,7 @@ class PaymentService
             return ['ok' => false, 'error' => 'unknown', 'message' => 'Gagal membuat pembayaran.'];
         }
 
-        [$locked, $pembayaran, $gateway] = $saved;
+        [$locked, $pembayaran, $gateway, $previousStatus] = $saved;
 
         try {
             $charge = $gateway->createCharge([
@@ -379,7 +383,30 @@ class PaymentService
         } catch (\Throwable $e) {
             \Log::warning('Gateway charge failed: '.$e->getMessage());
 
-            return ['ok' => false, 'error' => 'charge_failed', 'message' => 'Gagal membuat charge gateway: '.$e->getMessage()];
+            // Kompensasi: jangan tinggalkan tagihan/pembayaran menggantung.
+            \DB::transaction(function () use ($pembayaran, $locked, $previousStatus, $e) {
+                $freshPayment = Pembayaran::whereKey($pembayaran->id)->lockForUpdate()->first();
+
+                if ($freshPayment && $freshPayment->verification_status === Pembayaran::STATUS_PENDING) {
+                    $freshPayment->update([
+                        'verification_status' => Pembayaran::STATUS_REJECTED,
+                        'active_payment_key' => null,
+                        'admin_notes' => 'Gagal membuat charge gateway: '.$e->getMessage(),
+                    ]);
+                }
+
+                $freshTagihan = Tagihan::whereKey($locked->id)->lockForUpdate()->first();
+
+                if ($freshTagihan && $freshTagihan->status === Tagihan::STATUS_PAYMENT_PENDING) {
+                    $freshTagihan->update(['status' => $previousStatus]);
+                }
+            });
+
+            return [
+                'ok' => false,
+                'error' => 'charge_failed',
+                'message' => 'Gagal membuat pembayaran online. Silakan coba lagi atau gunakan transfer manual.',
+            ];
         }
 
         $kosOwner = $locked->kamar->kos->owner_id;
@@ -394,5 +421,16 @@ class PaymentService
             'tagihan' => $locked,
             'instructions' => $charge,
         ];
+    }
+
+    /**
+     * Nilai payment_method harus lolos CHECK constraint tabel pembayarans.
+     * Driver dengan metode di luar whitelist dipetakan ke QRIS.
+     */
+    private function gatewayPaymentMethod(PaymentGatewayContract $gateway): string
+    {
+        $method = $gateway->paymentMethod();
+
+        return in_array($method, ['transfer_bank', 'qris', 'e_wallet'], true) ? $method : 'qris';
     }
 }

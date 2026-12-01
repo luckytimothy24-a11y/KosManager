@@ -64,7 +64,7 @@ class BusinessFlowTest extends TestCase
 
         // 1a. Owner approve booking — payment prerequisite wajib (DP, bukan harga penuh)
         $service = app(PaymentService::class);
-        $payResult = $service->createForBooking($booking, $tenant, 'qris');
+        $payResult = $service->createForBooking($booking, $tenant, 'qris', 'proofs/payment.pdf');
         $this->assertTrue($payResult['ok'], $payResult['message'] ?? 'payment failed');
         $this->assertEquals(100000, (float) $payResult['pembayaran']->amount);
         $this->actingAs($owner)->post(route('owner.pembayaran.verify', $payResult['pembayaran']));
