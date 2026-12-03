@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Traits\HasEncryptedIdentityNumber;
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Penghuni extends Model
 {
-    use HasEncryptedIdentityNumber, HasFactory, SoftDeletes;
+    use HasEncryptedIdentityNumber, HasFactory, HasRoleScope, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -33,12 +34,12 @@ class Penghuni extends Model
 
     public function kos()
     {
-        return $this->belongsTo(Kos::class);
+        return $this->belongsTo(Kos::class)->withoutGlobalScope('role');
     }
 
     public function kamar()
     {
-        return $this->belongsTo(Kamar::class);
+        return $this->belongsTo(Kamar::class)->withoutGlobalScope('role');
     }
 
     public function kontraks()

@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class CheckOut extends Model
 {
-    use HasFactory;
+    use HasFactory, HasRoleScope;
 
     public const STATUS_PENDING = 'pending';
 
@@ -41,12 +42,12 @@ class CheckOut extends Model
 
     public function penghuni()
     {
-        return $this->belongsTo(Penghuni::class);
+        return $this->belongsTo(Penghuni::class)->withoutGlobalScope('role');
     }
 
     public function kamar()
     {
-        return $this->belongsTo(Kamar::class);
+        return $this->belongsTo(Kamar::class)->withoutGlobalScope('role');
     }
 
     public function verifier()

@@ -112,7 +112,8 @@ class PropertyOwnerPayoutService
      */
     public function createForKos(User $actor, array $input): array
     {
-        $kos = Kos::find($input['kos_id'] ?? null);
+        // F2-F bypass: otorisasi di baris berikut
+        $kos = Kos::withoutGlobalScope('role')->find($input['kos_id'] ?? null);
 
         if (! $kos) {
             return ['ok' => false, 'error' => 'kos_not_found'];

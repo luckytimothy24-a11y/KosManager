@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Traits\HasIntegerRupiah;
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Kamar extends Model
 {
-    use HasFactory, HasIntegerRupiah, SoftDeletes;
+    use HasFactory, HasIntegerRupiah, HasRoleScope, SoftDeletes;
 
     protected $table = 'kamar';
 
@@ -188,7 +189,7 @@ class Kamar extends Model
 
     public function kos()
     {
-        return $this->belongsTo(Kos::class);
+        return $this->belongsTo(Kos::class)->withoutGlobalScope('role');
     }
 
     public function fasilitas()

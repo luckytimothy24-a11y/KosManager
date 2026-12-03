@@ -84,7 +84,8 @@ class TenantCapabilityFollowUpTest extends TestCase
             'category' => 'Kamar',
             'description' => 'Coba bypass kos lain.',
         ])->assertForbidden();
-        $this->assertSame(1, DamageReport::count());
+        // Hitung seluruh baris di DB, bukan hanya yang lolos role scope.
+        $this->assertSame(1, DamageReport::withoutGlobalScope('role')->count());
 
         // Mass-assignment: status/user_id kiriman client diabaikan.
         $this->actingAs($tenant)->post(route('tenant.damage-reports.store'), [
@@ -225,7 +226,8 @@ class TenantCapabilityFollowUpTest extends TestCase
             ->assertSessionHasNoErrors();
 
         // Tenant request milik tenant lain → DENY.
-        $otherPenghuni = Penghuni::where('user_id', $tenantB->id)->first();
+        // Sengaja menembus scope: test ini mencoba IDOR ke milik tenant lain.
+        $otherPenghuni = Penghuni::withoutGlobalScope('role')->where('user_id', $tenantB->id)->first();
         $this->actingAs($tenant)->post(route('tenant.checkout.request', $otherPenghuni), [])
             ->assertForbidden();
 

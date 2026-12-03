@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasIntegerRupiah;
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Tagihan extends Model
 {
-    use HasFactory, HasIntegerRupiah, SoftDeletes;
+    use HasFactory, HasIntegerRupiah, HasRoleScope, SoftDeletes;
 
     public const STATUS_UNPAID = 'unpaid';
 
@@ -175,17 +176,17 @@ class Tagihan extends Model
 
     public function penghuni()
     {
-        return $this->belongsTo(Penghuni::class);
+        return $this->belongsTo(Penghuni::class)->withoutGlobalScope('role');
     }
 
     public function kontrak()
     {
-        return $this->belongsTo(Kontrak::class);
+        return $this->belongsTo(Kontrak::class)->withoutGlobalScope('role');
     }
 
     public function kamar()
     {
-        return $this->belongsTo(Kamar::class);
+        return $this->belongsTo(Kamar::class)->withoutGlobalScope('role');
     }
 
     public function pembayarans()

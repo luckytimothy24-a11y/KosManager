@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class CheckIn extends Model
 {
-    use HasFactory;
+    use HasFactory, HasRoleScope;
 
     protected $fillable = [
         'penghuni_id',

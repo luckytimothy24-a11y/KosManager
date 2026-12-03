@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Traits\HasIntegerRupiah;
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Pembayaran extends Model
 {
-    use HasFactory, HasIntegerRupiah, SoftDeletes;
+    use HasFactory, HasIntegerRupiah, HasRoleScope, SoftDeletes;
 
     /**
      * Source of truth status pembayaran (verification_status di DB).
@@ -133,17 +134,17 @@ class Pembayaran extends Model
 
     public function tagihan()
     {
-        return $this->belongsTo(Tagihan::class);
+        return $this->belongsTo(Tagihan::class)->withoutGlobalScope('role');
     }
 
     public function booking()
     {
-        return $this->belongsTo(Booking::class);
+        return $this->belongsTo(Booking::class)->withoutGlobalScope('role');
     }
 
     public function penghuni()
     {
-        return $this->belongsTo(Penghuni::class);
+        return $this->belongsTo(Penghuni::class)->withoutGlobalScope('role');
     }
 
     public function verifier()

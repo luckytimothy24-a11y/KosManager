@@ -77,7 +77,8 @@ class KamarController extends Controller
     {
         $this->authorize('create', Kamar::class);
 
-        $kos = Kos::findOrFail($request->kos_id);
+        // F2-F bypass: otorisasi di baris berikut
+        $kos = Kos::withoutGlobalScope('role')->findOrFail($request->kos_id);
         $this->authorize('update', $kos);
 
         $data = $request->validated();

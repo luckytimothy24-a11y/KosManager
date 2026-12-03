@@ -105,6 +105,10 @@ class TwoFactorAuthTest extends TestCase
 
     public function test_challenge_with_valid_totp_grants_access(): void
     {
+        // Bekukan waktu: assertion timestamp tidak boleh gagal karena detik
+        // berganti di antara request dan assert.
+        $this->travelTo(now());
+
         $user = User::factory()->create(['role' => 'owner']);
 
         $secret = $this->service->generateSecret();

@@ -78,4 +78,14 @@ class AgreementOverlapTest extends TestCase
         $this->postAgreement(['effective_from' => '2026-04-01', 'effective_to' => '2026-06-30'])->assertSessionHasNoErrors();
         $this->assertSame(2, ManagementAgreement::count());
     }
+
+    public function test_owner_cannot_create_agreement_for_foreign_kos(): void
+    {
+        $otherOwner = User::factory()->create(['role' => 'owner']);
+        $foreignKos = Kos::factory()->create(['owner_id' => $otherOwner->id, 'status' => 'active']);
+
+        $this->postAgreement(['kos_id' => $foreignKos->id])->assertForbidden();
+
+        $this->assertSame(0, ManagementAgreement::count());
+    }
 }

@@ -38,7 +38,8 @@ class ManagementAgreementController extends Controller
     public function store(StoreManagementAgreementRequest $request)
     {
         $user = $request->user();
-        $kos = Kos::findOrFail($request->kos_id);
+        // F2-F bypass: otorisasi di baris berikut
+        $kos = Kos::withoutGlobalScope('role')->findOrFail($request->kos_id);
         abort_unless($user->canAccessKos($kos->id) || $user->isSuperAdmin(), 403);
         if (! $kos->property_owner_id) {
             return back()->with('error', 'Tentukan Pemilik Kos Asli untuk kos ini terlebih dahulu.')->withInput();

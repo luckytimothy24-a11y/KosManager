@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\HasEncryptedIdentityNumber;
 use App\Traits\HasIntegerRupiah;
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 
 class Booking extends Model
 {
-    use HasEncryptedIdentityNumber, HasFactory, HasIntegerRupiah, SoftDeletes;
+    use HasEncryptedIdentityNumber, HasFactory, HasIntegerRupiah, HasRoleScope, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
 
@@ -203,12 +204,12 @@ class Booking extends Model
 
     public function kos()
     {
-        return $this->belongsTo(Kos::class);
+        return $this->belongsTo(Kos::class)->withoutGlobalScope('role');
     }
 
     public function kamar()
     {
-        return $this->belongsTo(Kamar::class);
+        return $this->belongsTo(Kamar::class)->withoutGlobalScope('role');
     }
 
     public function cancellationRequests()

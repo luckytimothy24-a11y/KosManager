@@ -48,6 +48,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Global role scope (defense-in-depth)
+    |--------------------------------------------------------------------------
+    | Kill switch operasional. Scope hanya aktif pada model yang memakai
+    | trait `HasRoleScope`. Matikan lewat env jika terjadi insiden data
+    | (mis. listing kosong karena pivot admin belum lengkap).
+    */
+    'scope' => [
+        'enabled' => env('RBAC_ROLE_SCOPE_ENABLED', true),
+
+        // Model class yang diistimewakan sementara (tanpa scope).
+        'except' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Role demo (HANYA local/testing, tidak boleh production)
     |--------------------------------------------------------------------------
     */

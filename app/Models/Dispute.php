@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Dispute extends Model
 {
-    use HasFactory;
+    use HasFactory, HasRoleScope;
 
     protected $fillable = [
         'user_id',
@@ -51,17 +52,17 @@ class Dispute extends Model
 
     public function pembayaran(): BelongsTo
     {
-        return $this->belongsTo(Pembayaran::class);
+        return $this->belongsTo(Pembayaran::class)->withoutGlobalScope('role');
     }
 
     public function tagihan(): BelongsTo
     {
-        return $this->belongsTo(Tagihan::class);
+        return $this->belongsTo(Tagihan::class)->withoutGlobalScope('role');
     }
 
     public function booking(): BelongsTo
     {
-        return $this->belongsTo(Booking::class);
+        return $this->belongsTo(Booking::class)->withoutGlobalScope('role');
     }
 
     public function resolver(): BelongsTo

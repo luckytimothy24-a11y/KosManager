@@ -90,13 +90,19 @@ class CheckOutController extends Controller
     private function approveLocked(CheckOut $checkOut): array
     {
         return \DB::transaction(function () use ($checkOut) {
-            $locked = CheckOut::whereKey($checkOut->id)->lockForUpdate()->first();
+            // F2-F bypass: otorisasi di baris berikut
+            $locked = CheckOut::withoutGlobalScope('role')
+                ->whereKey($checkOut->id)
+                ->lockForUpdate()
+                ->first();
 
             if (! $locked || $locked->status !== 'pending') {
                 return ['type' => 'processed'];
             }
 
-            $unpaidCount = Tagihan::where('penghuni_id', $locked->penghuni_id)
+            // F2-F bypass: otorisasi di baris berikut
+            $unpaidCount = Tagihan::withoutGlobalScope('role')
+                ->where('penghuni_id', $locked->penghuni_id)
                 ->outstanding()
                 ->count();
 
@@ -104,7 +110,11 @@ class CheckOutController extends Controller
                 return ['type' => 'unpaid', 'count' => $unpaidCount];
             }
 
-            $kamar = Kamar::whereKey($locked->kamar_id)->lockForUpdate()->first();
+            // F2-F bypass: otorisasi di baris berikut
+            $kamar = Kamar::withoutGlobalScope('role')
+                ->whereKey($locked->kamar_id)
+                ->lockForUpdate()
+                ->first();
 
             $locked->update([
                 'check_out_date' => now(),
@@ -119,7 +129,9 @@ class CheckOutController extends Controller
                 $kamar->syncStatus();
             }
 
-            $kontrak = Kontrak::where('penghuni_id', $penghuni->id)
+            // F2-F bypass: otorisasi di baris berikut
+            $kontrak = Kontrak::withoutGlobalScope('role')
+                ->where('penghuni_id', $penghuni->id)
                 ->where('status', 'active')
                 ->lockForUpdate()
                 ->first();
@@ -227,7 +239,11 @@ class CheckOutController extends Controller
         $this->authorize('cancel', $checkOut);
 
         \DB::transaction(function () use ($checkOut) {
-            $locked = CheckOut::whereKey($checkOut->id)->lockForUpdate()->first();
+            // F2-F bypass: otorisasi di baris berikut
+            $locked = CheckOut::withoutGlobalScope('role')
+                ->whereKey($checkOut->id)
+                ->lockForUpdate()
+                ->first();
             // Hanya pending yang dapat dibatalkan. Status final
             // (approved/rejected/completed/cancelled) ditolak dengan 400.
             abort_unless($locked && $locked->status === CheckOut::STATUS_PENDING, 400, 'Check-out hanya dapat dibatalkan selama masih menunggu persetujuan.');
@@ -266,7 +282,11 @@ class CheckOutController extends Controller
         $this->authorize('reject', $checkOut);
 
         \DB::transaction(function () use ($checkOut) {
-            $locked = CheckOut::whereKey($checkOut->id)->lockForUpdate()->first();
+            // F2-F bypass: otorisasi di baris berikut
+            $locked = CheckOut::withoutGlobalScope('role')
+                ->whereKey($checkOut->id)
+                ->lockForUpdate()
+                ->first();
             abort_unless($locked && $locked->status === 'pending', 400, 'Pengajuan check-out sudah diproses sebelumnya.');
 
             $locked->update(['status' => 'rejected']);

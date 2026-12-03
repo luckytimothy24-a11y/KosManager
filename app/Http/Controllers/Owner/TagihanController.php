@@ -106,7 +106,10 @@ class TagihanController extends Controller
     public function store(StoreTagihanRequest $request, SharedBillingService $sharedBilling)
     {
         $user = $request->user();
-        $kontrak = Kontrak::with(['penghuni.user', 'kamar'])->findOrFail($request->kontrak_id);
+        // F2-F bypass: otorisasi di baris berikut
+        $kontrak = Kontrak::withoutGlobalScope('role')
+            ->with(['penghuni.user', 'kamar'])
+            ->findOrFail($request->kontrak_id);
 
         abort_unless($user->canAccessKos((int) $kontrak->kos_id), 403);
         abort_unless($kontrak->status === 'active', 400, 'Kontrak tidak aktif.');
@@ -164,7 +167,8 @@ class TagihanController extends Controller
 
             if (empty($created)) {
                 // Determine if duplicate vs no occupants
-                $exists = Tagihan::where('kontrak_id', $kontrak->id)
+                // F2-F bypass: otorisasi di baris berikut
+                $exists = Tagihan::withoutGlobalScope('role')->where('kontrak_id', $kontrak->id)
                     ->where('period_start', $request->period_start)
                     ->where('period_end', $request->period_end)
                     ->exists();
@@ -227,7 +231,8 @@ class TagihanController extends Controller
                 return;
             }
 
-            $duplicate = Tagihan::where('kontrak_id', $kontrak->id)
+            // F2-F bypass: otorisasi di baris berikut
+            $duplicate = Tagihan::withoutGlobalScope('role')->where('kontrak_id', $kontrak->id)
                 ->where('period_start', $request->period_start)
                 ->where('period_end', $request->period_end)
                 ->exists();

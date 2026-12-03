@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Traits\HasIntegerRupiah;
+use App\Traits\HasRoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Kontrak extends Model
 {
-    use HasFactory, HasIntegerRupiah, SoftDeletes;
+    use HasFactory, HasIntegerRupiah, HasRoleScope, SoftDeletes;
 
     protected $fillable = [
         'contract_number',
@@ -80,17 +81,17 @@ class Kontrak extends Model
 
     public function penghuni()
     {
-        return $this->belongsTo(Penghuni::class);
+        return $this->belongsTo(Penghuni::class)->withoutGlobalScope('role');
     }
 
     public function kos()
     {
-        return $this->belongsTo(Kos::class);
+        return $this->belongsTo(Kos::class)->withoutGlobalScope('role');
     }
 
     public function kamar()
     {
-        return $this->belongsTo(Kamar::class);
+        return $this->belongsTo(Kamar::class)->withoutGlobalScope('role');
     }
 
     public function isShared(): bool
