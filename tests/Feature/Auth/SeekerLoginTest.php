@@ -15,6 +15,7 @@ class SeekerLoginTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Pencari Kos',
             'email' => 'pencari@example.com',
+            'role' => 'pencari',
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ])->assertRedirect(route('dashboard'));

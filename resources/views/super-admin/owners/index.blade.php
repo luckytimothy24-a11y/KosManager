@@ -22,6 +22,13 @@
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
                     <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Nonaktif</option>
                 </select>
+                <select name="verification" aria-label="Filter verifikasi" class="field-input sm:w-48">
+                    <option value="">Semua Verifikasi</option>
+                    <option value="pending" {{ request('verification') === 'pending' ? 'selected' : '' }}>Menunggu Verifikasi</option>
+                    <option value="verified" {{ request('verification') === 'verified' ? 'selected' : '' }}>Terverifikasi</option>
+                    <option value="rejected" {{ request('verification') === 'rejected' ? 'selected' : '' }}>Ditolak</option>
+                    <option value="unverified" {{ request('verification') === 'unverified' ? 'selected' : '' }}>Belum/Perlu Verifikasi</option>
+                </select>
                 <select name="has_kos" aria-label="Filter kos" class="field-input sm:w-44">
                     <option value="">Semua</option>
                     <option value="1" {{ request('has_kos') === '1' ? 'selected' : '' }}>Memiliki Kos</option>
@@ -44,7 +51,10 @@
                         'pencari' => $owner->penghunis_count ?? 0,
                     ]">
                     <x-slot name="badge">
-                        <x-status-badge :status="$owner->is_active ? 'active' : 'inactive'" context="penghuni" :label="$owner->is_active ? 'Aktif' : 'Nonaktif'" />
+                        <div class="flex flex-wrap gap-1">
+                            <x-status-badge :status="$owner->is_active ? 'active' : 'inactive'" context="penghuni" :label="$owner->is_active ? 'Aktif' : 'Nonaktif'" />
+                            <x-status-badge :status="$owner->ownerProfile?->verification_status" context="owner_verification" />
+                        </div>
                     </x-slot>
                     <x-slot name="actions">
                         <x-button href="{{ route('super-admin.owners.show', $owner) }}" type="secondary" size="sm" class="min-h-11">
@@ -68,6 +78,7 @@
                             <th scope="col">Owner</th>
                             <th scope="col" class="hidden md:table-cell">Telepon</th>
                             <th scope="col" class="text-center">Status</th>
+                            <th scope="col" class="text-center">Verifikasi</th>
                             <th scope="col" class="text-center">Jumlah Kos</th>
                             <th scope="col" class="text-center">Jumlah Kamar</th>
                             <th scope="col" class="text-center">Jumlah Tenant</th>
@@ -97,6 +108,9 @@
                                 <td class="hidden md:table-cell text-slate-600 dark:text-slate-400">{{ $owner->phone ?? '-' }}</td>
                                 <td class="text-center">
                                     <x-status-badge :status="$owner->is_active ? 'active' : 'inactive'" context="penghuni" :label="$owner->is_active ? 'Aktif' : 'Nonaktif'" />
+                                </td>
+                                <td class="text-center">
+                                    <x-status-badge :status="$owner->ownerProfile?->verification_status" context="owner_verification" />
                                 </td>
                                 <td class="text-center">{{ $owner->owned_kos_count ?? 0 }}</td>
                                 <td class="text-center">{{ $owner->ownedKos->sum('kamar_count') ?? 0 }}</td>
@@ -137,7 +151,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8"><x-empty-state icon="ri-building-2-line" title="Tidak ada owner ditemukan" description="Coba ubah kata kunci pencarian atau filter." /></td></tr>
+                            <tr><td colspan="9"><x-empty-state icon="ri-building-2-line" title="Tidak ada owner ditemukan" description="Coba ubah kata kunci pencarian atau filter." /></td></tr>
                         @endforelse
                     </tbody>
                 </table>

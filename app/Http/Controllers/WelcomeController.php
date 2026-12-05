@@ -15,7 +15,7 @@ class WelcomeController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
 
-        $kosQuery = Kos::where('status', 'active')
+        $kosQuery = Kos::published()
             ->withCount(['kamar as available_rooms' => fn ($qr) => $qr->where('status', 'available')])
             ->withMin(['kamar as min_price' => fn ($qr) => $qr->where('status', 'available')], 'monthly_price')
             ->orderByDesc('available_rooms');
@@ -31,7 +31,7 @@ class WelcomeController extends Controller
         $featuredKos = $kosQuery->limit(6)->get();
 
         $stats = [
-            'kos' => Kos::where('status', 'active')->count(),
+            'kos' => Kos::published()->count(),
             'kamar' => Kamar::where('status', 'available')->count(),
             'owners' => User::where('role', 'owner')->count(),
         ];

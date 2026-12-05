@@ -72,7 +72,7 @@ class AdvertisingClickController extends Controller
                 : redirect()->route('welcome'));
         }
 
-        $kos = Kos::whereKey($campaign->kos_id)->where('status', 'active')->first();
+        $kos = Kos::whereKey($campaign->kos_id)->published()->first();
 
         if (! $kos) {
             return $this->respond($request, redirect()->route('welcome'));

@@ -15,6 +15,12 @@
     if (session('error')) {
         $flashes[] = ['error', session('error')];
     }
+    if (session('warning')) {
+        $flashes[] = ['warning', session('warning')];
+    }
+    if (session('info')) {
+        $flashes[] = ['info', session('info')];
+    }
     if ($message && $type) {
         $flashes[] = [$type, $message];
     }

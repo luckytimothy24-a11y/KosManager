@@ -31,6 +31,30 @@
         </div>
 
         <div>
+            <span class="block text-[13px] font-medium text-slate-600 dark:text-slate-400 mb-1.5">Jenis Akun</span>
+            <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Jenis akun">
+                <label class="cursor-pointer">
+                    <input type="radio" name="role" value="pencari" class="peer sr-only" @checked(old('role', 'pencari') === 'pencari')>
+                    <span class="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-surface-card dark:bg-white/[0.06] px-3 py-3 text-center transition peer-checked:border-primary-500 peer-checked:bg-primary-50 dark:peer-checked:bg-primary-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/30">
+                        <i class="ri-user-search-line text-xl text-primary-600 dark:text-primary-400"></i>
+                        <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">Pencari Kos</span>
+                        <span class="text-[11px] leading-tight text-slate-500 dark:text-slate-400">Cari &amp; booking kos</span>
+                    </span>
+                </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="role" value="owner" class="peer sr-only" @checked(old('role') === 'owner')>
+                    <span class="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-surface-card dark:bg-white/[0.06] px-3 py-3 text-center transition peer-checked:border-primary-500 peer-checked:bg-primary-50 dark:peer-checked:bg-primary-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/30">
+                        <i class="ri-building-2-line text-xl text-primary-600 dark:text-primary-400"></i>
+                        <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">Owner</span>
+                        <span class="text-[11px] leading-tight text-slate-500 dark:text-slate-400">Kelola &amp; sewakan kos</span>
+                    </span>
+                </label>
+            </div>
+            <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-500">Akun Owner perlu verifikasi identitas sebelum kos dapat dipublikasikan.</p>
+            <x-input-error :messages="$errors->get('role')" class="mt-1.5" />
+        </div>
+
+        <div>
             <label for="password" class="block text-[13px] font-medium text-slate-600 dark:text-slate-400 mb-1.5">Password</label>
             <div class="relative">
                 <input id="password" :type="show ? 'text' : 'password'" name="password" autocomplete="new-password" minlength="8"

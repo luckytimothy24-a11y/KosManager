@@ -22,6 +22,7 @@ use App\Http\Controllers\Owner\MessageController;
 use App\Http\Controllers\Owner\OwnerBankAccountController;
 use App\Http\Controllers\Owner\OwnerBookingOccupantController;
 use App\Http\Controllers\Owner\OwnerPaymentDistributionController;
+use App\Http\Controllers\Owner\OwnerVerificationController;
 use App\Http\Controllers\Owner\PayoutAdjustmentController;
 use App\Http\Controllers\Owner\PayoutDisbursementController;
 use App\Http\Controllers\Owner\PembayaranController;
@@ -158,6 +159,9 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('super-admin')->name('su
     Route::get('owners/{owner}', [OwnerController::class, 'show'])->name('owners.show');
     Route::post('owners/{owner}/activate', [OwnerController::class, 'activate'])->name('owners.activate');
     Route::post('owners/{owner}/deactivate', [OwnerController::class, 'deactivate'])->name('owners.deactivate');
+    Route::get('owners/{owner}/verification/id-card', [OwnerController::class, 'idCard'])->name('owners.verification.id-card');
+    Route::post('owners/{owner}/verification/approve', [OwnerController::class, 'approveVerification'])->name('owners.verification.approve');
+    Route::post('owners/{owner}/verification/reject', [OwnerController::class, 'rejectVerification'])->name('owners.verification.reject');
 
     // Admin Management
     Route::get('admins', [AdminController::class, 'index'])->name('admins.index');
@@ -173,6 +177,7 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('super-admin')->name('su
     Route::get('moderation', [ModerationController::class, 'index'])->name('moderation.index');
     Route::get('moderation/kos', [ModerationController::class, 'kos'])->name('moderation.kos');
     Route::post('moderation/kos/{kos}/approve', [ModerationController::class, 'approveKos'])->name('moderation.kos.approve');
+    Route::post('moderation/kos/{kos}/break-glass-approve', [ModerationController::class, 'breakGlassApproveKos'])->name('moderation.kos.break-glass-approve');
     Route::post('moderation/kos/{kos}/reject', [ModerationController::class, 'rejectKos'])->name('moderation.kos.reject');
     Route::get('moderation/photos', [ModerationController::class, 'photos'])->name('moderation.photos');
     Route::post('moderation/photos/{photo}/approve', [ModerationController::class, 'approvePhoto'])->name('moderation.photos.approve');
@@ -219,6 +224,11 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('super-admin')->name('su
 
 // Owner Routes
 Route::middleware(['auth', 'role:super_admin,owner'])->prefix('owner')->name('owner.')->group(function () {
+    // Onboarding & verifikasi identitas owner (hanya role owner).
+    Route::get('verification', [OwnerVerificationController::class, 'show'])->name('verification.show');
+    Route::put('verification', [OwnerVerificationController::class, 'update'])->name('verification.update');
+    Route::get('verification/id-card', [OwnerVerificationController::class, 'idCard'])->name('verification.id-card');
+
     Route::resource('kos', KosController::class)->parameter('kos', 'kos');
     Route::resource('kamar', KamarController::class);
     Route::post('kamar/{kamar}/penghuni', [KamarController::class, 'addPenghuni'])->name('kamar.add-penghuni');

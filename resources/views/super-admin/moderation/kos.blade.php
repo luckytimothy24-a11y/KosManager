@@ -41,6 +41,7 @@
                                 <tr>
                                     <th scope="col">Kos</th>
                                     <th scope="col">Owner</th>
+                                    <th scope="col" class="text-center">Verifikasi Owner</th>
                                     <th scope="col" class="text-center">Status</th>
                                     <th scope="col" class="text-center">Kamar</th>
                                     <th scope="col" class="text-right">Aksi</th>
@@ -55,6 +56,9 @@
                                         </td>
                                         <td class="text-slate-600 dark:text-slate-400">{{ $item->owner->name ?? '-' }}</td>
                                         <td class="text-center">
+                                            <x-status-badge :status="$item->owner?->ownerProfile?->verification_status" context="owner_verification" />
+                                        </td>
+                                        <td class="text-center">
                                             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium {{ match($item->moderation_status) {
                                                 'pending' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300',
                                                 'flagged' => 'bg-red-100 text-red-800 dark:bg-red-500/10 dark:text-red-300',
@@ -66,10 +70,38 @@
                                         <td class="text-center">{{ $item->kamar->count() }}</td>
                                         <td class="text-right">
                                             @if($item->moderation_status === 'pending' || $item->moderation_status === 'flagged')
-                                                <form method="POST" action="{{ route('super-admin.moderation.kos.approve', $item) }}" class="inline">
-                                                    @csrf @method('POST')
-                                                    <button type="submit" class="px-3 py-1 text-xs font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 transition">Approve</button>
-                                                </form>
+                                                @php
+                                                    $ownerUnverified = $item->owner
+                                                        && $item->owner->isOwner()
+                                                        && ! $item->owner->canPublishKos();
+                                                @endphp
+
+                                                @if($ownerUnverified)
+                                                    @if(auth()->user()->isSuperAdmin())
+                                                        <details class="relative inline-block text-left">
+                                                            <summary class="cursor-pointer list-none px-3 py-1 text-xs font-semibold text-amber-800 bg-amber-100 rounded-lg hover:bg-amber-200 dark:bg-amber-500/10 dark:text-amber-300 transition">
+                                                                Break-glass
+                                                            </summary>
+                                                            <form method="POST" action="{{ route('super-admin.moderation.kos.break-glass-approve', $item) }}" class="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-amber-200 dark:border-amber-500/20 bg-white dark:bg-surface-elevated p-3 shadow-lg text-left">
+                                                                @csrf
+                                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">Publikasikan meski owner belum terverifikasi. Tindakan ini diaudit.</p>
+                                                                <label for="break-glass-{{ $item->id }}" class="sr-only">Alasan break-glass</label>
+                                                                <textarea id="break-glass-{{ $item->id }}" name="reason" rows="2" required minlength="10" maxlength="1000"
+                                                                          class="field-input w-full text-xs" placeholder="Alasan (min. 10 karakter)..."></textarea>
+                                                                <button type="submit" class="mt-2 w-full rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition">
+                                                                    Publikasikan
+                                                                </button>
+                                                            </form>
+                                                        </details>
+                                                    @else
+                                                        <span class="text-xs font-medium text-amber-700 dark:text-amber-400">Owner belum terverifikasi</span>
+                                                    @endif
+                                                @else
+                                                    <form method="POST" action="{{ route('super-admin.moderation.kos.approve', $item) }}" class="inline">
+                                                        @csrf @method('POST')
+                                                        <button type="submit" class="px-3 py-1 text-xs font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 transition">Approve</button>
+                                                    </form>
+                                                @endif
                                                 <form method="POST" action="{{ route('super-admin.moderation.kos.reject', $item) }}" class="inline">
                                                     @csrf @method('POST')
                                                     <input type="text" name="reason" placeholder="Alasan..." class="hidden" required minlength="3" maxlength="500">
@@ -89,7 +121,7 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="5"><x-empty-state icon="ri-shield-check-line" title="Tidak ada kos untuk dimoderasi" description="Semua kos sudah ditinjau." /></td></tr>
+                                    <tr><td colspan="6"><x-empty-state icon="ri-shield-check-line" title="Tidak ada kos untuk dimoderasi" description="Semua kos sudah ditinjau." /></td></tr>
                                 @endforelse
                             </tbody>
                         </table>

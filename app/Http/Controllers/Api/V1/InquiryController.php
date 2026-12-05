@@ -60,7 +60,7 @@ class InquiryController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($kos->status === 'active', 404);
+        abort_unless($kos->isPublished(), 404);
 
         // Owner percakapan diambil dari pesan terakhir (messages.owner_id).
         $owner = $this->conversationOwner($kos, (int) $user->id);
@@ -136,7 +136,7 @@ class InquiryController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($kos->status === 'active', 404);
+        abort_unless($kos->isPublished(), 404);
 
         // Lanjutkan thread dengan owner percakapan (messages.owner_id),
         // bukan pemilik kos saat ini yang mungkin sudah berpindah.

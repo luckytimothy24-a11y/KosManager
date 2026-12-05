@@ -14,6 +14,7 @@
         'checkout' => ['\\StatusLabels::checkoutLabel', '\\StatusLabels::checkoutBadge'],
         'tagihan' => ['\\PaymentLabels::tagihanLabel', '\\PaymentLabels::tagihanBadge'],
         'verification' => ['\\PaymentLabels::verificationLabel', '\\PaymentLabels::verificationBadge'],
+        'owner_verification' => ['\\StatusLabels::ownerVerificationLabel', '\\StatusLabels::ownerVerificationBadge'],
         'role' => ['\\StatusLabels::roleLabel', '\\StatusLabels::roleBadge'],
         'billing_mode' => ['\\StatusLabels::billingModeLabel', '\\StatusLabels::billingModeBadge'],
     ];

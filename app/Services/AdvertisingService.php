@@ -369,7 +369,7 @@ class AdvertisingService
             ->orderBy('id')
             ->limit($limit)
             ->with(['kos' => function ($q) {
-                $q->where('status', 'active')
+                $q->published()
                     ->withCount(['kamar as kamar_tersedia' => fn ($k) => $k->where('status', 'available')])
                     ->withMin(['kamar as harga_mulai' => fn ($k) => $k->where('status', 'available')], 'monthly_price')
                     ->withMin(['kamar as harga_harian_mulai' => fn ($k) => $k->where('status', 'available')->whereNotNull('daily_price')], 'daily_price')

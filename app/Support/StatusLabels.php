@@ -175,6 +175,33 @@ class StatusLabels
     }
 
     /**
+     * Label status verifikasi owner.
+     */
+    public static function ownerVerificationLabel(?string $status): string
+    {
+        return match ($status) {
+            'pending' => 'Menunggu Verifikasi',
+            'verified' => 'Terverifikasi',
+            'rejected' => 'Verifikasi Ditolak',
+            null, '' => 'Belum Mengirim Data',
+            default => ucfirst((string) $status),
+        };
+    }
+
+    /**
+     * Kelas badge status verifikasi owner.
+     */
+    public static function ownerVerificationBadge(?string $status): string
+    {
+        return match ($status) {
+            'pending' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/10 dark:text-yellow-300',
+            'verified' => 'bg-green-100 text-green-800 dark:bg-green-500/10 dark:text-green-300',
+            'rejected' => 'bg-red-100 text-red-800 dark:bg-red-500/10 dark:text-red-300',
+            default => 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100',
+        };
+    }
+
+    /**
      * Label role user.
      */
     public static function roleLabel(?string $role): string

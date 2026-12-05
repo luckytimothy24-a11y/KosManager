@@ -100,7 +100,7 @@ class ModerationController extends Controller
     {
         $this->authorize('viewAny', Kos::class);
 
-        $query = Kos::with(['owner', 'kamar']);
+        $query = Kos::with(['owner.ownerProfile', 'kamar']);
 
         if ($request->user()->isAdmin()) {
             $kosIds = $request->user()->assignedKos()->pluck('kos.id');
@@ -131,6 +131,12 @@ class ModerationController extends Controller
     {
         $this->authorize('moderate', $kos);
 
+        // Owner yang belum terverifikasi tidak boleh dipublikasikan lewat moderasi.
+        $owner = $kos->owner;
+        if ($owner && $owner->isOwner() && ! $owner->canPublishKos()) {
+            return back()->with('error', "Kos \"{$kos->name}\" belum dapat dipublikasikan karena verifikasi owner masih berstatus ".($owner->ownerVerificationStatus() ?? 'belum dikirim').'.');
+        }
+
         $previousStatus = $kos->moderation_status ?? $kos->status;
         $kos->update(['moderation_status' => 'approved', 'status' => 'active']);
 
@@ -145,6 +151,56 @@ class ModerationController extends Controller
         }
 
         return redirect()->route(auth()->user()->isAdmin() ? 'admin.moderation.kos' : 'super-admin.moderation.kos')->with('success', "Kos {$kos->name} berhasil disetujui.");
+    }
+
+    /**
+     * Break-glass Super Admin: publikasikan kos meskipun verifikasi owner belum
+     * selesai. Selalu membutuhkan alasan dan dicatat di audit log.
+     */
+    public function breakGlassApproveKos(Request $request, Kos $kos)
+    {
+        $this->authorize('moderate', $kos);
+
+        abort_unless($request->user()->isSuperAdmin(), 403);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'reason.required' => 'Alasan break-glass wajib diisi.',
+            'reason.min' => 'Alasan break-glass minimal 10 karakter.',
+        ]);
+
+        $owner = $kos->owner;
+
+        if (! $owner || ! $owner->isOwner() || $owner->canPublishKos()) {
+            return back()->with('error', 'Break-glass hanya diperlukan untuk kos milik owner yang belum terverifikasi.');
+        }
+
+        $previousStatus = $kos->moderation_status ?? $kos->status;
+        $kos->update(['moderation_status' => 'approved', 'status' => 'active', 'rejection_reason' => null]);
+
+        AuditLogService::log(
+            'BreakGlass',
+            'Moderation',
+            "Break-glass: kos \"{$kos->name}\" dipublikasikan meski owner {$owner->name} belum terverifikasi. Alasan: {$validated['reason']}",
+            data: [
+                'kos_id' => $kos->id,
+                'owner_id' => $owner->id,
+                'previous_status' => $previousStatus,
+                'owner_verification_status' => $owner->ownerVerificationStatus(),
+                'reason' => $validated['reason'],
+            ]
+        );
+
+        try {
+            NotificationService::kosApproved($owner->id, $kos->name);
+        } catch (\Exception $e) {
+            \Log::warning('Kos break-glass approval notification failed: '.$e->getMessage());
+        }
+
+        return redirect()
+            ->route('super-admin.moderation.kos')
+            ->with('success', "Kos {$kos->name} dipublikasikan melalui break-glass. Tindakan ini tercatat di audit log.");
     }
 
     public function rejectKos(Request $request, Kos $kos)

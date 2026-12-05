@@ -122,6 +122,43 @@ class NotificationService
         self::create($ownerId, NotificationType::KOS_MODERATION, 'Kos Ditolak', "Kos \"{$kosName}\" ditolak. Alasan: {$reason}");
     }
 
+    /**
+     * @param  array<int, int>  $superAdminIds
+     */
+    public static function ownerVerificationSubmitted(array $superAdminIds, string $ownerName, ?string $url = null): void
+    {
+        foreach ($superAdminIds as $adminId) {
+            self::create(
+                (int) $adminId,
+                NotificationType::OWNER_VERIFICATION,
+                'Pengajuan Verifikasi Owner',
+                "{$ownerName} mengirim data identitas untuk diverifikasi.",
+                ['url' => $url],
+                'owner-verification-submitted-'.md5($ownerName.'|'.($url ?? ''))
+            );
+        }
+    }
+
+    public static function ownerVerificationApproved(int $ownerId): void
+    {
+        self::create(
+            $ownerId,
+            NotificationType::OWNER_VERIFICATION,
+            'Verifikasi Owner Disetujui',
+            'Data identitas Anda telah diverifikasi. Anda kini dapat mempublikasikan kos melalui moderasi.'
+        );
+    }
+
+    public static function ownerVerificationRejected(int $ownerId, string $reason): void
+    {
+        self::create(
+            $ownerId,
+            NotificationType::OWNER_VERIFICATION,
+            'Verifikasi Owner Ditolak',
+            "Verifikasi identitas Anda ditolak. Alasan: {$reason}. Silakan perbaiki data dan ajukan ulang."
+        );
+    }
+
     public static function kontrakActive(int $tenantId, string $contractNumber): void
     {
         self::create($tenantId, NotificationType::KONTRAK, 'Kontrak Aktif', "Kontrak sewa {$contractNumber} kini berstatus aktif.");

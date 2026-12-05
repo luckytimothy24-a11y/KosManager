@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\HasRoleScope;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -44,6 +45,25 @@ class Kos extends Model
     public function owner()
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /**
+     * Kos tayang di marketplace hanya jika aktif dan sudah disetujui moderator.
+     * moderation_status NULL = data legacy sebelum moderasi diperkenalkan.
+     */
+    public function isPublished(): bool
+    {
+        return $this->status === 'active'
+            && ($this->moderation_status === null || $this->moderation_status === 'approved');
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('status', 'active')
+            ->where(function (Builder $q) {
+                $q->whereNull('moderation_status')
+                    ->orWhere('moderation_status', 'approved');
+            });
     }
 
     /**

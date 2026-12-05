@@ -382,7 +382,7 @@ class DashboardController extends Controller
         }
 
         $favoriteCount = Favorite::where('user_id', $user->id)
-            ->whereHas('kos', fn ($q) => $q->where('status', 'active'))
+            ->whereHas('kos', fn ($q) => $q->published())
             ->count();
 
         $favoritedIds = Favorite::where('user_id', $user->id)->pluck('kos_id')->all();
@@ -428,7 +428,7 @@ class DashboardController extends Controller
         $favoriteKos = empty($favoriteKosIds)
             ? collect()
             : Kos::whereIn('id', $favoriteKosIds)
-                ->where('status', 'active')
+                ->published()
                 ->withCount(['kamar as kamar_tersedia' => fn ($q) => $q->where('status', 'available')])
                 ->withMin(['kamar as harga_mulai' => fn ($q) => $q->where('status', 'available')], 'monthly_price')
                 ->withCount('favorites')
@@ -544,7 +544,7 @@ class DashboardController extends Controller
      */
     private function scopedKos()
     {
-        return Kos::where('status', 'active')
+        return Kos::published()
             ->whereHas('kamar', fn ($q) => $q->where('status', 'available'))
             ->with(['coverPhoto', 'photos'])
             ->withCount(['kamar as kamar_tersedia' => fn ($q) => $q->where('status', 'available')])
@@ -565,6 +565,10 @@ class DashboardController extends Controller
         $rows = DB::table('kamar')
             ->join('kos', 'kos.id', '=', 'kamar.kos_id')
             ->where('kos.status', 'active')
+            ->where(function ($q) {
+                $q->whereNull('kos.moderation_status')
+                    ->orWhere('kos.moderation_status', 'approved');
+            })
             ->where('kamar.status', 'available')
             ->whereNotIn('kamar.kos_id', $excludedIds)
             ->selectRaw('kamar.kos_id, min(kamar.monthly_price) as min_price')
@@ -632,7 +636,7 @@ class DashboardController extends Controller
                 continue;
             }
 
-            $kosIds = Kos::where('status', 'active')
+            $kosIds = Kos::published()
                 ->whereHas('kamar', fn ($q) => $q->where('status', 'available'))
                 ->where(function ($w) use ($f) {
                     $w->whereHas('fasilitas', fn ($q) => $q->whereKey($f->id))

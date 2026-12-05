@@ -77,10 +77,14 @@ class KosController extends Controller
         unset($data['photos'], $data['cover_index']);
 
         $user = $request->user();
+        $publishBlockedByVerification = false;
+
         if ($user->isOwner()) {
             $data['owner_id'] = $user->id;
-            // Kos yang dibuat owner harus melalui moderasi super admin.
+            // Kos yang dibuat owner selalu draft sampai lolos moderasi.
             $data['moderation_status'] = 'pending';
+            $data['status'] = 'inactive';
+            $publishBlockedByVerification = ! $user->canPublishKos();
         } else {
             // Admin (or super_admin) must be assigned to at least one kos owned by the target owner
             $request->validate([
@@ -98,9 +102,14 @@ class KosController extends Controller
                 }
             }
 
+            $targetOwner = User::find($targetOwnerId);
+            $canPublish = $targetOwner?->canPublishKos() ?? false;
+
             $data['owner_id'] = $targetOwnerId;
-            // Kos yang dibuat operator (admin/super_admin) langsung disetujui.
-            $data['moderation_status'] = 'approved';
+            // Operator langsung menyetujui, kecuali owner target belum terverifikasi.
+            $data['moderation_status'] = $canPublish ? 'approved' : 'pending';
+            $data['status'] = $canPublish ? ($data['status'] ?? 'active') : 'inactive';
+            $publishBlockedByVerification = ! $canPublish;
         }
 
         // Legacy single photo backward compat
@@ -196,7 +205,13 @@ class KosController extends Controller
             }
         }
 
-        return redirect()->route($request->user()->isAdmin() ? 'admin.kos.index' : 'owner.kos.index')->with('success', 'Kos berhasil ditambahkan.');
+        $redirect = redirect()->route($request->user()->isAdmin() ? 'admin.kos.index' : 'owner.kos.index');
+
+        if ($request->user()->isOwner() && $publishBlockedByVerification) {
+            return $redirect->with('warning', 'Kos disimpan sebagai draft. Selesaikan verifikasi owner terlebih dahulu agar kos dapat dimoderasi dan dipublikasikan.');
+        }
+
+        return $redirect->with('success', 'Kos berhasil ditambahkan dan menunggu persetujuan moderator.');
     }
 
     public function show(Kos $kos)
@@ -236,6 +251,16 @@ class KosController extends Controller
         $data = $request->validated();
         $fasilitasIds = $data['fasilitas'] ?? [];
         unset($data['fasilitas']);
+
+        // Owner yang belum terverifikasi tidak boleh mengaktifkan/mempublikasikan kos.
+        $publishBlockedByVerification = false;
+        if ($request->user()->isOwner()
+            && ! $request->user()->canPublishKos()
+            && ($data['status'] ?? null) === 'active'
+            && $kos->status !== 'active') {
+            $data['status'] = 'inactive';
+            $publishBlockedByVerification = true;
+        }
 
         $deleteIds = $request->input('delete_photo_ids', []);
         if (! is_array($deleteIds)) {
@@ -422,7 +447,13 @@ class KosController extends Controller
             \Log::warning('Kos update audit failed: '.$e->getMessage());
         }
 
-        return redirect()->route($request->user()->isAdmin() ? 'admin.kos.index' : 'owner.kos.index')->with('success', 'Kos berhasil diperbarui.');
+        $redirect = redirect()->route($request->user()->isAdmin() ? 'admin.kos.index' : 'owner.kos.index');
+
+        if ($publishBlockedByVerification) {
+            return $redirect->with('warning', 'Perubahan disimpan, tetapi kos tetap draft sampai verifikasi owner selesai.');
+        }
+
+        return $redirect->with('success', 'Kos berhasil diperbarui.');
     }
 
     public function destroy(Request $request, Kos $kos)

@@ -27,6 +27,7 @@
             'super-admin.fasilitas.index' => 'Fasilitas', 'super-admin.fasilitas.create' => 'Tambah Fasilitas', 'super-admin.fasilitas.edit' => 'Edit Fasilitas',
             'super-admin.laporan.index' => 'Laporan', 'super-admin.audit-log.index' => 'Activity Log',
             'owner.kos.index' => 'Kelola Kos', 'owner.kos.create' => 'Tambah Kos', 'owner.kos.show' => 'Detail Kos', 'owner.kos.edit' => 'Edit Kos',
+            'owner.verification.show' => 'Verifikasi Owner',
             'owner.kamar.index' => 'Kelola Kamar', 'owner.kamar.create' => 'Tambah Kamar', 'owner.kamar.show' => 'Detail Kamar', 'owner.kamar.edit' => 'Edit Kamar',
             'owner.booking.index' => 'Booking', 'owner.booking.show' => 'Detail Booking',
             'owner.penghuni.index' => 'Penghuni', 'owner.penghuni.show' => 'Detail Penghuni',

@@ -107,6 +107,14 @@ class UserPolicy
         return $this->adminPolicy()->manageAssignment($user, $targetUser);
     }
 
+    /**
+     * Verifikasi identitas owner adalah kewenangan Super Admin (bukan Admin).
+     */
+    public function verifyOwner(User $user, UserModel $targetUser): bool
+    {
+        return $user->isSuperAdmin() && $targetUser->isOwner();
+    }
+
     public function toggleActive(User $user, UserModel $targetUser): bool
     {
         if ($user->isSuperAdmin()) {

@@ -17,6 +17,19 @@
 
     <div class="max-w-2xl">
         <x-alert />
+
+        @if(auth()->user()->isOwner() && ! auth()->user()->canPublishKos())
+            <div class="mb-6 rounded-2xl border border-amber-200 dark:border-amber-500/20 bg-amber-50/80 dark:bg-amber-500/[0.06] px-4 py-3 flex items-start gap-2.5">
+                <i class="ri-shield-check-line text-amber-600 dark:text-amber-400 text-base mt-0.5 shrink-0"></i>
+                <div class="text-sm text-amber-800 dark:text-amber-300">
+                    <p class="font-semibold">Verifikasi owner belum selesai.</p>
+                    <p class="mt-0.5">Kos tidak dapat diaktifkan sampai verifikasi disetujui.
+                        <a href="{{ route('owner.verification.show') }}" class="font-semibold underline">Lengkapi verifikasi</a>.
+                    </p>
+                </div>
+            </div>
+        @endif
+
         <form method="POST" action="{{ route('owner.kos.update', $kos) }}" enctype="multipart/form-data" class="space-y-6" x-data="{ submitting: false }" x-on:submit="submitting = true">
             @csrf @method('PUT')
 

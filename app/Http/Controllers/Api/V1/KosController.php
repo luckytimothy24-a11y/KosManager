@@ -17,7 +17,7 @@ class KosController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Kos::query()
-            ->where('status', 'active')
+            ->published()
             ->withCount(['kamar as available_rooms' => fn ($q) => $q->where('status', 'available')])
             ->withMin(['kamar as price_min' => fn ($q) => $q->where('status', 'available')], 'monthly_price')
             ->withMax(['kamar as price_max' => fn ($q) => $q->where('status', 'available')], 'monthly_price')
@@ -32,7 +32,7 @@ class KosController extends Controller
 
     public function show(Kos $kos): JsonResponse|KosDetailResource
     {
-        if ($kos->status !== 'active') {
+        if (! $kos->isPublished()) {
             abort(404);
         }
 
@@ -47,7 +47,7 @@ class KosController extends Controller
 
     public function kamar(Kos $kos, Request $request): AnonymousResourceCollection
     {
-        if ($kos->status !== 'active') {
+        if (! $kos->isPublished()) {
             abort(404);
         }
 

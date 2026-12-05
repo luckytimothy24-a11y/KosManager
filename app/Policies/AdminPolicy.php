@@ -148,6 +148,16 @@ class AdminPolicy
         return $actor->isSuperAdmin();
     }
 
+    /**
+     * Verifikasi identitas owner adalah kewenangan Super Admin (bukan Admin).
+     * Method ini berada di AdminPolicy karena policy inilah yang terdaftar
+     * untuk model User di AuthServiceProvider.
+     */
+    public function verifyOwner(User $actor, User $target): bool
+    {
+        return $actor->isSuperAdmin() && $target->isOwner();
+    }
+
     public function isSelf(User $actor, User $target): bool
     {
         return (int) $actor->id === (int) $target->id;

@@ -124,7 +124,7 @@ class TenantMessageController extends Controller
         $requestedKosId = $request->query('kos');
         if (! $kos && $requestedKosId) {
             $preKos = Kos::with('owner')->whereKey($requestedKosId)->first();
-            if ($preKos && $preKos->status === 'active' && $preKos->owner && $preKos->owner->isOwner() && (int) $preKos->owner->id !== (int) $user->id) {
+            if ($preKos && $preKos->isPublished() && $preKos->owner && $preKos->owner->isOwner() && (int) $preKos->owner->id !== (int) $user->id) {
                 $kos = $preKos;
                 $owner = $preKos->owner;
                 $penghuni = $penghunis->firstWhere('kos_id', $kos->id);
@@ -139,7 +139,7 @@ class TenantMessageController extends Controller
 
         $preSalesKos = collect();
         if (! $kos) {
-            $preSalesKos = Kos::with('owner')->where('status', 'active')->whereHas('owner', fn ($q) => $q->where('role', 'owner'))->where('owner_id', '!=', $user->id)->latest()->take(6)->get();
+            $preSalesKos = Kos::with('owner')->published()->whereHas('owner', fn ($q) => $q->where('role', 'owner'))->where('owner_id', '!=', $user->id)->latest()->take(6)->get();
         }
 
         return view('tenant.messages.index', [
@@ -158,7 +158,7 @@ class TenantMessageController extends Controller
      */
     public function ask(Kos $kos)
     {
-        abort_unless($kos->status === 'active', 404);
+        abort_unless($kos->isPublished(), 404);
 
         // Tampilkan owner percakapan (messages.owner_id) agar konsisten dengan
         // tujuan pengiriman askStore setelah kepemilikan kos berpindah.
@@ -176,7 +176,7 @@ class TenantMessageController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($kos->status === 'active', 404);
+        abort_unless($kos->isPublished(), 404);
 
         $owner = $this->conversationOwner($kos, (int) $user->id);
         abort_unless($owner && $owner->isOwner(), 403, 'Owner kos tidak ditemukan.');
@@ -258,7 +258,7 @@ class TenantMessageController extends Controller
     {
         $user = auth()->user();
 
-        abort_unless($kos->status === 'active', 404);
+        abort_unless($kos->isPublished(), 404);
 
         // Owner thread diambil dari pesan terakhir (messages.owner_id) agar
         // percakapan lama tetap terbuka meski kepemilikan kos sudah berpindah.
@@ -332,7 +332,7 @@ class TenantMessageController extends Controller
 
         if ($kosId) {
             $kos = Kos::whereKey($kosId)->with('owner')->first();
-            abort_unless($kos && $kos->status === 'active', 403);
+            abort_unless($kos && $kos->isPublished(), 403);
 
             // Owner percakapan diambil dari pesan terakhir (kolom owner_id).
             // Fallback ke pemilik kos untuk thread yang belum punya pesan.
@@ -406,7 +406,7 @@ class TenantMessageController extends Controller
 
         if ($kosId) {
             $kos = Kos::whereKey($kosId)->with('owner')->first();
-            abort_unless($kos && $kos->status === 'active', 403, 'Kos tidak ditemukan.');
+            abort_unless($kos && $kos->isPublished(), 403, 'Kos tidak ditemukan.');
 
             // Lanjutkan thread dengan owner percakapan (messages.owner_id),
             // bukan pemilik kos saat ini yang mungkin sudah berpindah.

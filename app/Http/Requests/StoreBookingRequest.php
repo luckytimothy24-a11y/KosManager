@@ -48,7 +48,9 @@ class StoreBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kos_id' => ['required', Rule::exists('kos', 'id')->where('status', 'active')],
+            'kos_id' => ['required', Rule::exists('kos', 'id')->where('status', 'active')->where(function ($query) {
+                $query->whereNull('moderation_status')->orWhere('moderation_status', 'approved');
+            })],
             'kamar_id' => [
                 'required',
                 Rule::exists('kamar', 'id')->where('kos_id', $this->input('kos_id')),

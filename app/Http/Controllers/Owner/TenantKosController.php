@@ -33,7 +33,7 @@ class TenantKosController extends Controller
             ? array_values(array_filter(array_map('intval', (array) $request->facilities)))
             : [];
 
-        $query = Kos::where('status', 'active')
+        $query = Kos::published()
             ->with(['coverPhoto', 'photos'])
             ->withCount(['kamar as kamar_tersedia' => fn ($q) => $q->where('status', 'available')])
             ->withMin(['kamar as harga_mulai' => fn ($q) => $q->where('status', 'available')], 'monthly_price')
@@ -181,7 +181,7 @@ class TenantKosController extends Controller
         $allFacilities = Fasilitas::active()->orderBy('name')->get();
         $facilityMatchCounts = [];
         foreach ($allFacilities as $facility) {
-            $facilityMatchCounts[$facility->id] = Kos::where('status', 'active')
+            $facilityMatchCounts[$facility->id] = Kos::published()
                 ->where(function ($q) use ($facility) {
                     $q->whereHas('fasilitas', fn ($fq) => $fq->whereKey($facility->id))
                         ->orWhereHas('kamar', function ($kq) use ($facility) {
@@ -222,7 +222,7 @@ class TenantKosController extends Controller
     public static function locationDiscovery(): Collection
     {
         return Kos::query()
-            ->where('status', 'active')
+            ->published()
             ->selectRaw('address, COUNT(*) as kos_count')
             ->groupBy('address')
             ->havingRaw('COUNT(*) >= 1')
@@ -233,7 +233,7 @@ class TenantKosController extends Controller
 
     public function show(Kos $kos)
     {
-        abort_unless($kos->status === 'active', 404);
+        abort_unless($kos->isPublished(), 404);
 
         $kos->load('fasilitas')->loadCount('favorites');
 
@@ -283,8 +283,8 @@ class TenantKosController extends Controller
         $facilityGroups = self::groupFacilities($kos, $allKamar);
 
         $similarKos = Kos::query()
+            ->published()
             ->where('id', '!=', $kos->id)
-            ->where('status', 'active')
             ->whereHas('kamar', fn ($q) => $q->where('status', 'available'))
             ->withCount(['kamar as kamar_tersedia' => fn ($q) => $q->where('status', 'available')])
             ->withMin(['kamar as harga_mulai' => fn ($q) => $q->where('status', 'available')], 'monthly_price')

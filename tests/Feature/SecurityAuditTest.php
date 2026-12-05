@@ -195,7 +195,7 @@ class SecurityAuditTest extends TestCase
     // 6. Mass assignment: role and status ignored on register
     // ---------------------------------------------------------------
 
-    public function test_register_ignores_role_and_status_from_client(): void
+    public function test_register_rejects_privileged_role_from_client(): void
     {
         $response = $this->post('/register', [
             'name' => 'Test User',
@@ -206,10 +206,8 @@ class SecurityAuditTest extends TestCase
             'is_active' => false,
         ]);
 
-        $user = User::where('email', 'test@example.com')->first();
-        $this->assertNotNull($user);
-        $this->assertEquals('pencari', $user->role);
-        $this->assertTrue($user->is_active);
+        $response->assertSessionHasErrors('role');
+        $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
     }
 
     // ---------------------------------------------------------------

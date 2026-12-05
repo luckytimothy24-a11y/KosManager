@@ -151,6 +151,7 @@
                     $groups['Manajemen'] = [
                         $navItem('owner.kos.index', 'Kelola Kos', 'ri-building-2-line'),
                         $navItem('owner.kamar.index', 'Kelola Kamar', 'ri-door-open-line'),
+                        $navItem('owner.verification.show', 'Verifikasi Akun', 'ri-shield-check-line'),
                         $navItem('tenant.marketplace.index', 'Marketplace', 'ri-price-tag-line'),
                     ];
                     $groups['Transaksi'] = [

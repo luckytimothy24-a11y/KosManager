@@ -92,6 +92,38 @@ class User extends Authenticatable
         return $this->hasOne(OwnerProfile::class, 'user_id');
     }
 
+    /**
+     * Profil owner yang ada tetapi belum lolos verifikasi.
+     * Owner legacy tanpa profil tetap dianggap dapat publish agar kos lama
+     * tidak tiba-tiba hilang; owner baru selalu dibuatkan profil pending.
+     */
+    public function hasUnverifiedOwnerProfile(): bool
+    {
+        if (! $this->isOwner()) {
+            return false;
+        }
+
+        $profile = $this->relationLoaded('ownerProfile')
+            ? $this->ownerProfile
+            : $this->ownerProfile()->first();
+
+        return $profile !== null && ! $profile->isVerified();
+    }
+
+    public function canPublishKos(): bool
+    {
+        return ! $this->hasUnverifiedOwnerProfile();
+    }
+
+    public function ownerVerificationStatus(): ?string
+    {
+        $profile = $this->relationLoaded('ownerProfile')
+            ? $this->ownerProfile
+            : $this->ownerProfile()->first();
+
+        return $profile?->verification_status;
+    }
+
     public function bankAccount()
     {
         return $this->hasOne(OwnerBankAccount::class, 'owner_id');

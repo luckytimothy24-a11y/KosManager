@@ -2,6 +2,19 @@
     <div class="mx-auto max-w-7xl space-y-5 sm:space-y-6">
         <x-alert />
 
+        @if($user->isOwner() && ! $user->canPublishKos())
+            <div class="flex items-start gap-3 rounded-xl border border-amber-200 dark:border-amber-500/20 bg-amber-50/80 dark:bg-amber-500/[0.06] px-4 py-3">
+                <i class="ri-shield-check-line mt-0.5 text-amber-600 dark:text-amber-400"></i>
+                <div class="min-w-0 flex-1 text-sm text-amber-800 dark:text-amber-300">
+                    <p class="font-semibold">Verifikasi owner belum selesai.</p>
+                    <p class="mt-0.5">Kos yang Anda buat disimpan sebagai draft dan belum tayang sampai verifikasi disetujui.</p>
+                </div>
+                <a href="{{ route('owner.verification.show') }}" class="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700">
+                    Verifikasi Sekarang
+                </a>
+            </div>
+        @endif
+
         {{-- ============================================================
              SECTION 1 — HEADER (compact, business oriented)
              ============================================================ --}}

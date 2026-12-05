@@ -30,6 +30,8 @@ class NotificationType
 
     public const WORK_ORDER = 'work_order';
 
+    public const OWNER_VERIFICATION = 'owner_verification';
+
     public static function label(string $type): string
     {
         return match ($type) {
@@ -46,6 +48,7 @@ class NotificationType
             self::DAMAGE_REPORT => 'Lapor Kerusakan',
             self::KOS_MODERATION => 'Moderasi Kos',
             self::WORK_ORDER => 'Work Order',
+            self::OWNER_VERIFICATION => 'Verifikasi Owner',
             default => 'Lainnya',
         };
     }
@@ -66,6 +69,7 @@ class NotificationType
             self::DAMAGE_REPORT => self::label(self::DAMAGE_REPORT),
             self::KOS_MODERATION => self::label(self::KOS_MODERATION),
             self::WORK_ORDER => self::label(self::WORK_ORDER),
+            self::OWNER_VERIFICATION => self::label(self::OWNER_VERIFICATION),
         ];
     }
 }

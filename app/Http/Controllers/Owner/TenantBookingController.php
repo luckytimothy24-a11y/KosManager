@@ -32,7 +32,7 @@ class TenantBookingController extends Controller
 
     public function create(Request $request)
     {
-        $kos = Kos::where('status', 'active')->get();
+        $kos = Kos::published()->get();
         $kamar = collect();
         $selectedKos = null;
 
