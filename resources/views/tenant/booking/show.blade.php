@@ -569,203 +569,354 @@
                     $paymentStatus = isset($bookingPayment) ? ($bookingPayment->verification_status ?? 'none') : 'none';
                     $paymentAmount = $booking->expectedBookingPaymentAmount();
                     $usesDp = $booking->usesDownPayment();
+                    $paymentInitialStep = ($errors->has('proof_file') || $errors->has('notes')) ? 3 : 1;
+                    $paymentMethodDefault = in_array(old('payment_method'), ['qris', 'transfer_bank'], true) ? old('payment_method') : 'qris';
+                    $paymentMethodLabel = $bookingPayment ? \PaymentLabels::paymentMethod($bookingPayment->payment_method) : null;
                 @endphp
-                <div id="pembayaran" class="card-surface p-6 sm:p-8 scroll-mt-24">
+                <div id="pembayaran" class="card-surface p-6 sm:p-8 scroll-mt-24"
+                     x-data="{
+                         step: {{ $paymentInitialStep }},
+                         method: @js($paymentMethodDefault),
+                         submitting: false,
+                         proof: { name: '', oversize: false, preview: null },
+                         handleProofChange(event) {
+                             const file = event.target.files && event.target.files[0];
+                             if (!file) { this.proof = { name: '', oversize: false, preview: null }; return; }
+                             const sizeMb = file.size / (1024 * 1024);
+                             const preview = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
+                             this.proof = { name: file.name, oversize: sizeMb > 5, preview: preview };
+                         },
+                         clearProof() {
+                             if (this.proof.preview) URL.revokeObjectURL(this.proof.preview);
+                             this.proof = { name: '', oversize: false, preview: null };
+                             this.$refs.proofInput.value = '';
+                         },
+                         goStep(target) {
+                             this.step = target;
+                             this.$nextTick(() => {
+                                 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                                 this.$refs.paymentForm?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+                             });
+                         }
+                     }">
                     <h3 class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-50 pb-4 mb-4 border-b border-slate-100 dark:border-white/[0.08]">
                         <i class="ri-wallet-3-line text-primary-500"></i> {{ $usesDp ? 'Pembayaran DP Booking' : 'Pembayaran Booking' }}
                     </h3>
-                    <div class="flex items-center justify-between mb-4">
-                        <span class="text-sm text-slate-600 dark:text-slate-400">Nominal (dihitung server)</span>
-                        <span class="text-lg font-bold text-primary-600 dark:text-primary-400">Rp {{ number_format($paymentAmount, 0, ',', '.') }}</span>
-                    </div>
-                    @if($usesDp)
-                        <div class="rounded-xl border border-primary-100 dark:border-primary-500/20 bg-primary-50/70 dark:bg-primary-500/[0.06] px-4 py-3 mb-4">
-                            <p class="text-xs font-semibold text-primary-800 dark:text-primary-300"><i class="ri-secure-payment-line mr-1"></i> Down Payment (DP) Rp {{ number_format($paymentAmount, 0, ',', '.') }}</p>
-                            <p class="mt-1 text-xs leading-relaxed text-primary-700/90 dark:text-primary-300/80">DP dipotongkan dari tagihan sewa pertama. DP tidak dapat dikembalikan jika booking ditolak atau dibatalkan.</p>
-                        </div>
-                    @endif
-                    @if($bookingPayment)
-                        <div class="rounded-xl border border-slate-100 dark:border-white/[0.08] p-4 mb-4">
-                            <p class="text-label">Status Pembayaran</p>
-                            <p class="mt-1 text-sm font-bold {{ $bookingPayment->verification_status === 'approved' ? 'text-green-600' : ($bookingPayment->verification_status === 'pending' ? 'text-amber-600' : 'text-red-600') }}">
-                                {{ \PaymentLabels::verificationLabel($bookingPayment->verification_status) }}
-                            </p>
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Metode: {{ \PaymentLabels::paymentMethod($bookingPayment->payment_method) }}</p>
-                            @if($bookingPayment->verification_status === 'rejected' && filled($bookingPayment->admin_notes))
-                                <div class="mt-3 rounded-xl border border-red-100 dark:border-red-500/20 bg-red-50/70 dark:bg-red-500/[0.06] p-3">
-                                    <p class="text-xs font-bold text-red-800 dark:text-red-300">Alasan penolakan</p>
-                                    <p class="mt-1 text-xs text-red-700/90 dark:text-red-300/90">{{ $bookingPayment->admin_notes }}</p>
-                                </div>
+
+                    {{-- Ringkasan nominal --}}
+                    <div class="rounded-2xl border border-primary-100 dark:border-primary-500/20 bg-gradient-to-br from-primary-50/90 to-white dark:from-primary-500/[0.08] dark:to-transparent p-4 sm:p-5">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-label">{{ $usesDp ? 'Nominal DP' : 'Total Pembayaran' }}</p>
+                                <p class="mt-1 text-2xl font-extrabold tracking-tight text-primary-700 dark:text-primary-300 sm:text-3xl">Rp {{ number_format($paymentAmount, 0, ',', '.') }}</p>
+                                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Booking <span class="font-mono font-semibold">{{ $booking->booking_code }}</span> &middot; nominal dihitung otomatis oleh server</p>
+                            </div>
+                            @if($usesDp)
+                                <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
+                                    <i class="ri-secure-payment-line"></i> DP
+                                </span>
                             @endif
-                            @if($bookingPayment->proof_file && \Storage::disk('private')->exists($bookingPayment->proof_file))
-                                <p class="mt-2 text-xs">
-                                    <a href="{{ route('pembayaran.proof', $bookingPayment) }}" target="_blank" rel="noopener" class="text-primary-600 dark:text-primary-400 hover:underline">
-                                        <i class="ri-file-line mr-1"></i>Lihat bukti pembayaran sebelumnya
-                                    </a>
+                        </div>
+                        @if($usesDp)
+                            <div class="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/80 px-3.5 py-3 dark:border-red-500/25 dark:bg-red-500/[0.08]">
+                                <i class="ri-error-warning-line mt-0.5 shrink-0 text-red-500 dark:text-red-400"></i>
+                                <p class="text-[11px] leading-relaxed text-red-700 dark:text-red-300">
+                                    <strong class="font-bold">DP tidak dapat dikembalikan.</strong>
+                                    Nominal ini dipotongkan dari tagihan sewa pertama dan hangus jika booking ditolak atau dibatalkan.
                                 </p>
-                            @endif
-                        </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    {{-- Status pembayaran sebelumnya --}}
+                    @if($bookingPayment)
+                        @if($paymentStatus === 'rejected')
+                            <div class="mt-4 rounded-xl border border-red-200 bg-red-50/70 p-4 dark:border-red-500/25 dark:bg-red-500/[0.06]">
+                                <div class="flex items-start gap-3">
+                                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+                                        <i class="ri-close-circle-line text-lg"></i>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-bold text-red-800 dark:text-red-300">Pembayaran sebelumnya ditolak</p>
+                                        <p class="mt-0.5 text-xs text-red-700/90 dark:text-red-300/80">Metode: {{ $paymentMethodLabel }}. Kirim ulang pembayaran dengan bukti yang benar.</p>
+                                        @if(filled($bookingPayment->admin_notes))
+                                            <div class="mt-3 rounded-lg border border-red-200/80 bg-white/70 px-3 py-2 dark:border-red-500/20 dark:bg-white/[0.04]">
+                                                <p class="text-[11px] font-bold text-red-800 dark:text-red-300">Alasan penolakan</p>
+                                                <p class="mt-0.5 text-xs leading-relaxed text-red-700/90 dark:text-red-300/90">{{ $bookingPayment->admin_notes }}</p>
+                                            </div>
+                                        @endif
+                                        @if($bookingPayment->proof_file && \Storage::disk('private')->exists($bookingPayment->proof_file))
+                                            <a href="{{ route('pembayaran.proof', $bookingPayment) }}" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:underline dark:text-red-300">
+                                                <i class="ri-file-line"></i> Lihat bukti sebelumnya
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        @elseif($paymentStatus === 'pending')
+                            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/25 dark:bg-amber-500/[0.06]">
+                                <div class="flex items-start gap-3">
+                                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                                        <i class="ri-time-line text-lg"></i>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">Menunggu Verifikasi</p>
+                                            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">PENDING</span>
+                                        </div>
+                                        <p class="mt-0.5 text-xs text-amber-800/90 dark:text-amber-300/80">Pembayaran via {{ $paymentMethodLabel }} sudah dikirim {{ $bookingPayment->created_at?->diffForHumans() }}. Pemilik kos akan memverifikasi.</p>
+                                        @if($bookingPayment->proof_file && \Storage::disk('private')->exists($bookingPayment->proof_file))
+                                            <a href="{{ route('pembayaran.proof', $bookingPayment) }}" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:underline dark:text-amber-300">
+                                                <i class="ri-file-line"></i> Lihat bukti pembayaran
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        @elseif($paymentStatus === 'approved')
+                            <div class="mt-4 rounded-xl border border-green-200 bg-green-50/70 p-4 dark:border-green-500/25 dark:bg-green-500/[0.06]">
+                                <div class="flex items-start gap-3">
+                                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-400">
+                                        <i class="ri-shield-check-line text-lg"></i>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <p class="text-sm font-bold text-green-800 dark:text-green-300">Pembayaran Terverifikasi</p>
+                                            <span class="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700 dark:bg-green-500/15 dark:text-green-300">DISETUJUI</span>
+                                        </div>
+                                        <p class="mt-0.5 text-xs text-green-800/90 dark:text-green-300/80">Pembayaran via {{ $paymentMethodLabel }} sudah dicek pemilik kos. Booking menunggu konfirmasi owner.</p>
+                                        @if($bookingPayment->proof_file && \Storage::disk('private')->exists($bookingPayment->proof_file))
+                                            <a href="{{ route('pembayaran.proof', $bookingPayment) }}" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-green-700 hover:underline dark:text-green-300">
+                                                <i class="ri-file-line"></i> Lihat bukti pembayaran
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
                     @endif
 
                     @if($paymentStatus === 'none' || $paymentStatus === 'rejected')
-                        {{-- Rekening tujuan pembayaran Owner (server-side: booking → kos → owner) --}}
-                        @include('tenant.partials.owner-bank-account', [
-                            'bankAccount' => $booking->kos->owner?->bankAccount,
-                            'paymentInfo' => $booking->kos->payment_info,
-                            'title' => 'Bayar ke Pemilik Kos',
-                        ])
+                        {{-- Stepper ringkas --}}
+                        <div class="mt-5">
+                            <ol class="flex items-start" aria-label="Langkah pembayaran">
+                                @foreach(['Pilih Metode', 'Instruksi', 'Unggah Bukti'] as $i => $label)
+                                    @php $stepNum = $i + 1; @endphp
+                                    <li class="flex min-w-0 items-center {{ $stepNum < 3 ? 'flex-1' : '' }}">
+                                        <button type="button"
+                                                @click="if ({{ $stepNum }} < step) goStep({{ $stepNum }})"
+                                                :disabled="{{ $stepNum }} > step"
+                                                :aria-current="step === {{ $stepNum }} ? 'step' : null"
+                                                class="flex w-16 shrink-0 flex-col items-center rounded-xl py-1 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-default sm:w-20">
+                                            <span class="grid h-8 w-8 place-items-center rounded-full text-xs font-bold transition-colors"
+                                                  :class="step > {{ $stepNum }}
+                                                      ? 'bg-green-500 text-white'
+                                                      : (step === {{ $stepNum }}
+                                                          ? 'bg-primary-600 text-white ring-4 ring-primary-100 dark:ring-primary-500/20'
+                                                          : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400')">
+                                                <template x-if="step > {{ $stepNum }}"><i class="ri-check-line text-sm"></i></template>
+                                                <template x-if="step <= {{ $stepNum }}"><span>{{ $stepNum }}</span></template>
+                                            </span>
+                                            <span class="mt-1.5 block text-[10px] font-semibold leading-tight sm:text-xs"
+                                                  :class="step >= {{ $stepNum }} ? 'text-primary-700 dark:text-primary-300' : 'text-slate-400 dark:text-slate-500'">{{ $label }}</span>
+                                        </button>
+                                        @if($stepNum < 3)
+                                            <span class="mx-1 mt-4 h-0.5 flex-1 rounded-full sm:mx-2"
+                                                  :class="step > {{ $stepNum }} ? 'bg-green-500' : 'bg-slate-200 dark:bg-slate-700'"></span>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ol>
+                        </div>
+
                         <form method="POST" action="{{ route('tenant.booking.payment.store', $booking) }}" enctype="multipart/form-data"
-                              x-data="{
-                                  method: @js(old('payment_method', 'qris')),
-                                  submitting: false,
-                                  proof: { name: '', oversize: false, preview: null },
-                                  handleProofChange(event) {
-                                      const file = event.target.files && event.target.files[0];
-                                      if (!file) { this.proof = { name: '', oversize: false, preview: null }; return; }
-                                      const sizeMb = file.size / (1024 * 1024);
-                                      const preview = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
-                                      this.proof = { name: file.name, oversize: sizeMb > 5, preview: preview };
-                                  },
-                                  clearProof() {
-                                      if (this.proof.preview) URL.revokeObjectURL(this.proof.preview);
-                                      this.proof = { name: '', oversize: false, preview: null };
-                                      this.$refs.proofInput.value = '';
-                                  }
-                              }"
+                              x-ref="paymentForm"
                               x-on:submit="submitting = true"
-                              class="space-y-5">
+                              class="mt-5 scroll-mt-24">
                             @csrf
-                            <div>
-                                <p class="field-label mb-2">Metode Pembayaran</p>
-                                <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Metode pembayaran">
-                                    <label for="method-transfer_bank"
-                                           class="relative flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] px-3 text-sm font-semibold transition select-none overflow-hidden"
-                                           :class="method === 'transfer_bank'
-                                               ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-200 ring-2 ring-primary-500/20'
-                                               : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-white/[0.08] dark:text-slate-400 hover:shadow-sm'">
-                                        <input type="radio" id="method-transfer_bank" name="payment_method" value="transfer_bank" x-model="method" class="sr-only">
-                                        <i class="ri-bank-line text-lg"></i> Transfer Bank
-                                    </label>
-                                    <label for="method-qris"
-                                           class="relative flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] px-3 text-sm font-semibold transition select-none overflow-hidden"
-                                           :class="method === 'qris'
-                                               ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-200 ring-2 ring-primary-500/20'
-                                               : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-white/[0.08] dark:text-slate-400 hover:shadow-sm'">
-                                        <input type="radio" id="method-qris" name="payment_method" value="qris" x-model="method" class="sr-only">
-                                        <i class="ri-qr-code-2-line text-lg"></i> QRIS
-                                        <span class="absolute top-0 right-0 bg-slate-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-bl-lg">MANUAL</span>
-                                    </label>
+
+                            {{-- Langkah 1: pilih metode --}}
+                            <div x-show="step === 1" x-cloak>
+                                <div class="rounded-2xl border border-slate-200 p-4 dark:border-white/[0.08] sm:p-5">
+                                    <p class="text-sm font-bold text-slate-900 dark:text-slate-50">Pilih Metode Pembayaran</p>
+                                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Pilih cara bayar. Instruksi pembayaran muncul di langkah berikutnya.</p>
+                                    <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Metode pembayaran">
+                                        <label for="method-transfer_bank" class="relative flex min-h-[68px] cursor-pointer items-center gap-3 rounded-xl border-[1.5px] p-3.5 transition select-none"
+                                               :class="method === 'transfer_bank'
+                                                   ? 'border-primary-500 bg-primary-50 text-primary-700 ring-2 ring-primary-500/15 dark:bg-primary-500/10 dark:text-primary-200'
+                                                   : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50/60 dark:border-white/[0.08] dark:text-slate-300 dark:hover:bg-white/[0.03]'">
+                                            <input type="radio" id="method-transfer_bank" name="payment_method" value="transfer_bank" x-model="method" class="sr-only">
+                                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                                                <i class="ri-bank-line text-lg"></i>
+                                            </span>
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block text-sm font-bold">Transfer Bank</span>
+                                                <span class="block text-[11px] font-normal text-slate-500 dark:text-slate-400">Transfer ke rekening pemilik kos</span>
+                                            </span>
+                                            <i class="ri-checkbox-circle-fill text-lg text-primary-600 dark:text-primary-400" x-show="method === 'transfer_bank'" x-cloak></i>
+                                        </label>
+                                        <label for="method-qris" class="relative flex min-h-[68px] cursor-pointer items-center gap-3 rounded-xl border-[1.5px] p-3.5 transition select-none"
+                                               :class="method === 'qris'
+                                                   ? 'border-primary-500 bg-primary-50 text-primary-700 ring-2 ring-primary-500/15 dark:bg-primary-500/10 dark:text-primary-200'
+                                                   : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50/60 dark:border-white/[0.08] dark:text-slate-300 dark:hover:bg-white/[0.03]'">
+                                            <input type="radio" id="method-qris" name="payment_method" value="qris" x-model="method" class="sr-only">
+                                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                                                <i class="ri-qr-code-2-line text-lg"></i>
+                                            </span>
+                                            <span class="min-w-0 flex-1">
+                                                <span class="flex items-center gap-1.5 text-sm font-bold">QRIS <span class="rounded bg-slate-500 px-1.5 py-0.5 text-[9px] font-bold text-white">MANUAL</span></span>
+                                                <span class="block text-[11px] font-normal text-slate-500 dark:text-slate-400">Scan QRIS, lalu unggah bukti</span>
+                                            </span>
+                                            <i class="ri-checkbox-circle-fill text-lg text-primary-600 dark:text-primary-400" x-show="method === 'qris'" x-cloak></i>
+                                        </label>
+                                    </div>
+                                    @error('payment_method') <p class="mt-2 text-xs text-red-500" aria-live="polite">{{ $message }}</p> @enderror
                                 </div>
-                                @error('payment_method') <p class="text-red-500 text-xs mt-1.5" aria-live="polite">{{ $message }}</p> @enderror
+                                <div class="mt-4 flex justify-end">
+                                    <button type="button" @click="goStep(2)" :disabled="!method" class="btn-primary w-full sm:w-auto">
+                                        Lanjut ke Instruksi <i class="ri-arrow-right-line"></i>
+                                    </button>
+                                </div>
                             </div>
 
-                            {{-- Transfer detail --}}
-                            <div x-show="method === 'transfer_bank'" x-cloak
-                                 x-transition:enter="transition ease-out duration-300"
-                                 x-transition:enter-start="opacity-0 translate-y-2"
-                                 x-transition:enter-end="opacity-100 translate-y-0"
-                                 class="rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-500/5 dark:to-indigo-500/5 p-5" aria-live="polite">
-                                <div class="flex items-center gap-2 mb-3">
-                                    <div class="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center text-white">
-                                        <i class="ri-bank-line text-lg"></i>
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-bold text-blue-800 dark:text-blue-200">Transfer Bank</p>
-                                        <p class="text-[11px] text-blue-600 dark:text-blue-400">Manual verification</p>
-                                    </div>
-                                </div>
-                                <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                                    Transfer sebesar nominal di atas ke rekening pemilik kos yang tercantum di atas, lalu unggah bukti transfer di bawah.
-                                </p>
-                                <p class="mt-2 text-[11px] font-medium text-blue-700 dark:text-blue-300">Wajib unggah bukti transfer (JPG/PNG/PDF, maks 5MB).</p>
-                            </div>
-
-                            {{-- QRIS detail: pembayaran manual + unggah bukti --}}
-                            <div x-show="method === 'qris'" x-cloak
-                                 x-transition:enter="transition ease-out duration-300"
-                                 x-transition:enter-start="opacity-0 translate-y-2"
-                                 x-transition:enter-end="opacity-100 translate-y-0"
-                                 class="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/5 p-5" aria-live="polite">
-                                <div class="flex items-center gap-2 mb-3">
-                                    <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white">
-                                        <i class="ri-qr-code-2-line text-lg"></i>
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-bold text-emerald-800 dark:text-emerald-200">QRIS (Verifikasi Manual)</p>
-                                        <p class="text-[11px] text-emerald-600 dark:text-emerald-400">Bayar, lalu unggah bukti</p>
-                                    </div>
-                                </div>
-                                <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 mb-4">
-                                    Scan QRIS milik pemilik kos yang tercantum pada instruksi pembayaran, lalu unggah bukti pembayaran di bawah.
-                                    Pemilik kos akan memeriksa bukti tersebut secara manual.
-                                </p>
-                                <div class="rounded-xl border border-emerald-100 dark:border-emerald-500/20 bg-white/70 dark:bg-white/5 p-4 text-center">
-                                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">Total Pembayaran</p>
-                                    <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">Rp {{ number_format($paymentAmount, 0, ',', '.') }}</p>
-                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Booking {{ $booking->booking_code }}</p>
-                                </div>
-                                <p class="mt-3 text-[11px] text-emerald-700 dark:text-emerald-300 text-center font-medium">Booking dikonfirmasi setelah bukti pembayaran diverifikasi pemilik kos.</p>
-                            </div>
-
-                            <div>
-                                <label for="proof_file" class="field-label">
-                                    Bukti Pembayaran
-                                    <span class="font-normal">(wajib — JPG/PNG/PDF, maks 5MB)</span>
-                                </label>
-                                <input type="file" id="proof_file" name="proof_file" x-ref="proofInput" accept=".jpg,.jpeg,.png,.pdf"
-                                       required
-                                       @change="handleProofChange($event)"
-                                       class="field-input file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer">
-                                <div x-show="proof.name" x-cloak class="mt-2 space-y-2">
-                                    <div class="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-surface-elevated/50 p-3">
-                                        <template x-if="proof.preview">
-                                            <img :src="proof.preview" alt="Preview bukti" class="w-10 h-10 rounded-lg object-cover shrink-0">
-                                        </template>
-                                        <template x-if="!proof.preview">
-                                            <span class="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-500/10 flex items-center justify-center shrink-0"><i class="ri-file-line text-lg text-red-500"></i></span>
-                                        </template>
-                                        <div class="min-w-0 flex-1">
-                                            <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate" x-text="proof.name"></p>
-                                            <p x-show="proof.oversize" class="text-xs text-red-600 dark:text-red-400 font-semibold">Melebihi 5MB</p>
+                            {{-- Langkah 2: instruksi pembayaran --}}
+                            <div x-show="step === 2" x-cloak>
+                                <div x-show="method === 'transfer_bank'" x-cloak>
+                                    @include('tenant.partials.owner-bank-account', [
+                                        'bankAccount' => $booking->kos->owner?->bankAccount,
+                                        'paymentInfo' => $booking->kos->payment_info,
+                                        'title' => 'Bayar ke Pemilik Kos',
+                                    ])
+                                    <div class="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-500/30 dark:bg-blue-500/[0.06]">
+                                        <div class="flex items-start gap-3">
+                                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                                                <i class="ri-bank-line text-lg"></i>
+                                            </span>
+                                            <div>
+                                                <p class="text-sm font-bold text-blue-800 dark:text-blue-200">Transfer sesuai nominal</p>
+                                                <p class="mt-0.5 text-xs leading-relaxed text-blue-800/90 dark:text-blue-200/80">Transfer <strong>Rp {{ number_format($paymentAmount, 0, ',', '.') }}</strong> ke rekening di atas. Simpan bukti transfer untuk diunggah.</p>
+                                                <p class="mt-2 text-[11px] font-medium text-blue-700 dark:text-blue-300">Wajib unggah bukti transfer (JPG/PNG/PDF, maks 5MB).</p>
+                                            </div>
                                         </div>
-                                        <button type="button" @click="clearProof()" class="text-slate-500 hover:text-red-500 transition shrink-0" aria-label="Hapus bukti terpilih">
-                                            <i class="ri-close-circle-line text-lg"></i>
+                                    </div>
+                                </div>
+
+                                <div x-show="method === 'qris'" x-cloak>
+                                    <div class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 dark:border-emerald-500/30 dark:from-emerald-500/[0.08] dark:to-transparent sm:p-5">
+                                        <div class="flex items-center gap-2.5">
+                                            <span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500 text-white">
+                                                <i class="ri-qr-code-2-line text-lg"></i>
+                                            </span>
+                                            <div>
+                                                <p class="text-sm font-bold text-emerald-800 dark:text-emerald-200">QRIS (Verifikasi Manual)</p>
+                                                <p class="text-[11px] text-emerald-600 dark:text-emerald-400">Bayar, lalu unggah bukti</p>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4 rounded-xl border border-emerald-100 bg-white/80 p-4 text-center dark:border-emerald-500/20 dark:bg-white/[0.04]">
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Total Pembayaran</p>
+                                            <p class="mt-0.5 text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">Rp {{ number_format($paymentAmount, 0, ',', '.') }}</p>
+                                            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Booking {{ $booking->booking_code }}</p>
+                                        </div>
+                                        @if(filled($booking->kos->payment_info))
+                                            <div class="mt-3 rounded-xl border border-emerald-100 bg-white/60 p-3 dark:border-emerald-500/20 dark:bg-white/[0.03]">
+                                                <p class="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">Instruksi dari pemilik kos</p>
+                                                <p class="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-300">{{ $booking->kos->payment_info }}</p>
+                                            </div>
+                                        @endif
+                                        <p class="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                                            Scan QRIS milik pemilik kos, bayar sesuai nominal, lalu unggah bukti pembayaran. Pemilik kos memverifikasi bukti secara manual.
+                                        </p>
+                                        <button type="button" @click="method = 'transfer_bank'" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
+                                            <i class="ri-exchange-line"></i> Belum ada QRIS? Gunakan transfer bank
                                         </button>
                                     </div>
                                 </div>
-                                @error('proof_file') <p class="text-red-500 text-xs mt-1.5" aria-live="polite">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label for="notes" class="field-label">Catatan <span class="font-normal">(opsional)</span></label>
-                                <textarea id="notes" name="notes" rows="2" maxlength="2000"
-                                          class="field-input resize-none" placeholder="Contoh: Saya sudah transfer, mohon dicek..."></textarea>
-                                @error('notes') <p class="text-red-500 text-xs mt-1" aria-live="polite">{{ $message }}</p> @enderror
-                            </div>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">
-                                Nominal mengikuti {{ $usesDp ? 'DP booking' : 'harga booking' }} di server. Booking belum dikonfirmasi sampai pemilik kos memverifikasi pembayaran.
-                            </p>
-                            @if($paymentStatus === 'rejected')
-                                <div class="rounded-xl border border-amber-100 dark:border-amber-500/20 bg-amber-50/70 dark:bg-amber-500/[0.06] p-3">
-                                    <p class="text-xs font-semibold text-amber-800 dark:text-amber-300">Pengiriman ulang</p>
-                                    <p class="mt-1 text-xs text-amber-700/90 dark:text-amber-300/90">Pembayaran baru akan dikirim untuk diverifikasi. Pembayaran lama tetap tercatat sebagai ditolak.</p>
+
+                                <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                    <button type="button" @click="goStep(1)" class="btn-secondary w-full sm:w-auto">
+                                        <i class="ri-arrow-left-line"></i> Ganti Metode
+                                    </button>
+                                    <button type="button" @click="goStep(3)" class="btn-primary w-full sm:w-auto">
+                                        Saya Sudah Bayar <i class="ri-arrow-right-line"></i>
+                                    </button>
                                 </div>
-                            @endif
-                            <div class="flex justify-end">
-                                <button type="submit" x-bind:disabled="submitting" class="btn-primary">
-                                    <i class="ri-upload-2-line"></i> {{ $paymentStatus === 'rejected' ? 'Bayar Ulang' : 'Bayar Sekarang' }}
-                                </button>
+                            </div>
+
+                            {{-- Langkah 3: unggah bukti & kirim --}}
+                            <div x-show="step === 3" x-cloak>
+                                @if($paymentStatus === 'rejected')
+                                    <div class="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 dark:border-amber-500/25 dark:bg-amber-500/[0.06]">
+                                        <i class="ri-information-line mt-0.5 text-amber-600 dark:text-amber-400"></i>
+                                        <p class="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300/90">Pembayaran baru akan diverifikasi ulang. Pembayaran lama tetap tercatat sebagai ditolak.</p>
+                                    </div>
+                                @endif
+                                <div class="rounded-2xl border border-slate-200 p-4 dark:border-white/[0.08] sm:p-5">
+                                    <p class="text-sm font-bold text-slate-900 dark:text-slate-50">Unggah bukti pembayaran</p>
+                                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Pastikan nominal, tujuan, dan tanggal transfer terlihat jelas.</p>
+
+                                    <div class="mt-4">
+                                        <label for="proof_file" class="field-label">
+                                            Bukti Pembayaran
+                                            <span class="font-normal">(wajib &mdash; JPG/PNG/PDF, maks 5MB)</span>
+                                        </label>
+                                        <input type="file" id="proof_file" name="proof_file" x-ref="proofInput" accept=".jpg,.jpeg,.png,.pdf"
+                                               x-bind:required="step === 3"
+                                               @change="handleProofChange($event)"
+                                               class="field-input cursor-pointer file:mr-4 file:rounded-xl file:border-0 file:bg-primary-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary-700 hover:file:bg-primary-100">
+                                        <div x-show="proof.name" x-cloak class="mt-2">
+                                            <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-surface-elevated/50">
+                                                <template x-if="proof.preview">
+                                                    <img :src="proof.preview" alt="Preview bukti" class="h-11 w-11 shrink-0 rounded-lg object-cover">
+                                                </template>
+                                                <template x-if="!proof.preview">
+                                                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-red-50 dark:bg-red-500/10"><i class="ri-file-line text-lg text-red-500"></i></span>
+                                                </template>
+                                                <div class="min-w-0 flex-1">
+                                                    <p class="truncate text-sm font-semibold text-slate-800 dark:text-slate-200" x-text="proof.name"></p>
+                                                    <p x-show="proof.oversize" class="text-xs font-semibold text-red-600 dark:text-red-400">Melebihi 5MB &mdash; pilih file lain.</p>
+                                                    <p x-show="!proof.oversize" class="text-[11px] text-green-600 dark:text-green-400"><i class="ri-check-line"></i> Siap diunggah</p>
+                                                </div>
+                                                <button type="button" @click="clearProof()" class="shrink-0 text-slate-500 transition hover:text-red-500" aria-label="Hapus bukti terpilih">
+                                                    <i class="ri-close-circle-line text-lg"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        @error('proof_file') <p class="mt-1.5 text-xs text-red-500" aria-live="polite">{{ $message }}</p> @enderror
+                                    </div>
+
+                                    <div class="mt-4">
+                                        <label for="notes" class="field-label">Catatan <span class="font-normal">(opsional)</span></label>
+                                        <textarea id="notes" name="notes" rows="2" maxlength="2000"
+                                                  class="field-input resize-none" placeholder="Contoh: Saya sudah transfer, mohon dicek...">{{ old('notes') }}</textarea>
+                                        @error('notes') <p class="mt-1 text-xs text-red-500" aria-live="polite">{{ $message }}</p> @enderror
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.03]">
+                                    <div class="flex items-center justify-between gap-3 text-xs">
+                                        <span class="text-slate-500 dark:text-slate-400">Metode</span>
+                                        <span class="font-semibold text-slate-800 dark:text-slate-200" x-text="method === 'transfer_bank' ? 'Transfer Bank' : 'QRIS'"></span>
+                                    </div>
+                                    <div class="mt-1.5 flex items-center justify-between gap-3 text-xs">
+                                        <span class="text-slate-500 dark:text-slate-400">Nominal</span>
+                                        <span class="font-semibold text-slate-800 dark:text-slate-200">Rp {{ number_format($paymentAmount, 0, ',', '.') }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                    <button type="button" @click="goStep(2)" class="btn-secondary w-full sm:w-auto">
+                                        <i class="ri-arrow-left-line"></i> Kembali
+                                    </button>
+                                    <button type="submit" x-bind:disabled="step !== 3 || submitting || proof.oversize" class="btn-primary w-full sm:w-auto">
+                                        <i class="ri-upload-2-line" x-show="!submitting"></i>
+                                        <span x-show="!submitting">{{ $paymentStatus === 'rejected' ? 'Bayar Ulang' : 'Bayar Sekarang' }}</span>
+                                        <i class="ri-loader-4-line animate-spin" x-show="submitting" x-cloak></i>
+                                        <span x-show="submitting" x-cloak>Mengirim...</span>
+                                    </button>
+                                </div>
+                                <p class="mt-3 text-center text-[11px] text-slate-500 dark:text-slate-400">Booking dikonfirmasi setelah pembayaran diverifikasi pemilik kos.</p>
                             </div>
                         </form>
-                    @elseif($paymentStatus === 'pending')
-                        <div class="rounded-xl border border-amber-100 dark:border-amber-500/20 bg-amber-50/70 dark:bg-amber-500/[0.06] px-4 py-3">
-                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">Menunggu Verifikasi</p>
-                            <p class="text-sm text-amber-800 dark:text-amber-300/90">Pembayaran sudah dikirim. Pemilik kos perlu memverifikasi terlebih dahulu.</p>
-                        </div>
-                    @elseif($paymentStatus === 'approved')
-                        <div class="rounded-xl border border-green-100 dark:border-green-500/20 bg-green-50/70 dark:bg-green-500/[0.06] px-4 py-3">
-                            <p class="text-sm font-bold text-green-800 dark:text-green-300">Pembayaran Terverifikasi</p>
-                            <p class="text-sm text-green-800 dark:text-green-300/90">Menunggu konfirmasi pemilik kos. Booking belum dikonfirmasi.</p>
-                        </div>
                     @endif
                 </div>
             @endif
