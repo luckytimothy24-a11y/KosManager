@@ -52,4 +52,5 @@ return [
     'tenant.cs.index' => 'Customer Service', 'tenant.cs.create' => 'Percakapan Baru', 'tenant.cs.show' => 'Customer Service',
     'tenant.damage-reports.index' => 'Laporan Kerusakan', 'tenant.damage-reports.show' => 'Detail Laporan',
     'tenant.invitations.index' => 'Undangan Kos',
+    'technician.work-orders.index' => 'Work Order Saya', 'technician.work-orders.show' => 'Detail Work Order',
 ];

@@ -60,7 +60,7 @@ class EscalateWorkOrders extends Command
                         NotificationType::WORK_ORDER,
                         'Work Order Eskalasi',
                         "Work order #{$order->id} ({$order->category}) melewati SLA. Segera tindak lanjuti.",
-                        ['url' => route('owner.work-orders.show', $order), 'work_order_id' => $order->id],
+                        ['url' => route('technician.work-orders.show', $order), 'work_order_id' => $order->id],
                         "wo-escalate-tech:{$order->id}:{$order->escalation_level}"
                     );
                 } catch (\Exception $e) {

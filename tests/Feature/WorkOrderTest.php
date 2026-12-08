@@ -63,7 +63,7 @@ class WorkOrderTest extends TestCase
             ->put(route('technician.work-orders.update', $order), [
                 'status' => 'in_progress',
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('technician.work-orders.index'));
 
         $this->assertSame('in_progress', $order->fresh()->status);
     }

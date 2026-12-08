@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\Kamar;
+use App\Models\Kos;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -51,6 +54,52 @@ class TechnicianRoleTest extends TestCase
     {
         $this->assertNotContains('tenant', $this->enumValues('users', 'role'));
         $this->assertNull(UserRole::tryFrom('tenant'));
+    }
+
+    public function test_technician_dashboard_redirects_to_work_order_queue(): void
+    {
+        $technician = User::factory()->create(['role' => 'technician', 'is_active' => true]);
+
+        $this->actingAs($technician)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('technician.work-orders.index'));
+    }
+
+    public function test_technician_navigation_does_not_fall_back_to_admin_menus(): void
+    {
+        $technician = User::factory()->create(['role' => 'technician', 'is_active' => true]);
+
+        $response = $this->actingAs($technician)->get(route('technician.work-orders.index'));
+
+        $response->assertOk();
+        $response->assertSee('Work Order');
+        $response->assertDontSee('Pengelola Owner');
+        $response->assertDontSee('Audit Pesan');
+        $response->assertDontSee(route('admin.kos.index'), false);
+        $response->assertDontSee(route('admin.booking.index'), false);
+    }
+
+    public function test_technician_work_order_list_links_to_technician_show_route(): void
+    {
+        $technician = User::factory()->create(['role' => 'technician', 'is_active' => true]);
+        $owner = User::factory()->create(['role' => 'owner']);
+        $kos = Kos::factory()->create(['owner_id' => $owner->id]);
+        $kamar = Kamar::factory()->create(['kos_id' => $kos->id]);
+        $tenant = User::factory()->create(['role' => 'pencari']);
+
+        $order = WorkOrder::factory()->create([
+            'user_id' => $tenant->id,
+            'kos_id' => $kos->id,
+            'kamar_id' => $kamar->id,
+            'assigned_technician_id' => $technician->id,
+            'status' => WorkOrder::STATUS_ASSIGNED,
+        ]);
+
+        $response = $this->actingAs($technician)->get(route('technician.work-orders.index'));
+
+        $response->assertOk();
+        $response->assertSee(route('technician.work-orders.show', $order), false);
+        $response->assertDontSee(route('owner.work-orders.show', $order), false);
     }
 
     /** @return array<int, string> */

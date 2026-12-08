@@ -50,6 +50,7 @@
             'tenant.kontrak.index' => 'Kontrak Saya', 'tenant.kontrak.show' => 'Detail Kontrak',
             'tenant.tagihan.index' => 'Tagihan Saya', 'tenant.tagihan.show' => 'Detail Tagihan',
             'tenant.pembayaran.index' => 'Pembayaran Saya', 'tenant.pembayaran.show' => 'Detail Pembayaran',
+            'technician.work-orders.index' => 'Work Order Saya', 'technician.work-orders.show' => 'Detail Work Order',
         ];
         $pageTitle = $titleMap[$routeName] ?? null;
     @endphp

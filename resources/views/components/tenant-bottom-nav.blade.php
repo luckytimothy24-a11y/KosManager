@@ -88,6 +88,31 @@
                     'active' => request()->routeIs('profile.*', 'tenant.favorites.*', 'tenant.dispute.*', 'tenant.damage-reports.*', 'tenant.laporan.*'),
                 ],
             ];
+        } elseif ($user->isTechnician()) {
+            $items = [
+                [
+                    'label' => 'Beranda',
+                    'route' => 'dashboard',
+                    'icon' => 'ri-home-5',
+                    'active' => request()->routeIs('dashboard'),
+                ],
+            ];
+
+            if (\Illuminate\Support\Facades\Route::has('technician.work-orders.index')) {
+                $items[] = [
+                    'label' => 'Work Order',
+                    'route' => 'technician.work-orders.index',
+                    'icon' => 'ri-tools',
+                    'active' => request()->routeIs('technician.work-orders.*'),
+                ];
+            }
+
+            $items[] = [
+                'label' => 'Profil',
+                'route' => 'profile.edit',
+                'icon' => 'ri-user-3',
+                'active' => request()->routeIs('profile.*'),
+            ];
         } else {
             $routePrefix = ($user->isOwner() || $user->isSuperAdmin()) ? 'owner' : 'admin';
 

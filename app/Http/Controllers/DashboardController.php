@@ -21,6 +21,7 @@ use App\Services\AdvertisingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 class DashboardController extends Controller
 {
@@ -35,8 +36,20 @@ class DashboardController extends Controller
             'admin' => $this->admin($user),
             'owner' => $this->owner($user),
             'pencari' => $this->tenant($user),
+            'technician' => $this->technician($user),
             default => redirect()->route('login'),
         };
+    }
+
+    private function technician($user)
+    {
+        // Teknisi tidak memiliki dashboard khusus; langsung ke antrean
+        // work order miliknya. Jika fitur dimatikan, arahkan ke profil.
+        if (Route::has('technician.work-orders.index')) {
+            return redirect()->route('technician.work-orders.index');
+        }
+
+        return redirect()->route('profile.edit');
     }
 
     private function superAdmin($user)

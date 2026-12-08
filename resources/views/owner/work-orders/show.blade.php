@@ -1,5 +1,8 @@
 @extends('layouts.app')
 @section('content')
+@php
+    $workOrderPrefix = \App\Models\WorkOrder::routePrefixFor(auth()->user());
+@endphp
 <div class="container mx-auto p-4">
     <h1 class="text-xl font-bold mb-4">Work Order #{{ $workOrder->id }}</h1>
     <p><strong>Kategori:</strong> {{ $workOrder->category }}</p>
@@ -14,7 +17,7 @@
     <p><strong>Deskripsi:</strong> {{ $workOrder->description }}</p>
     @if($workOrder->resolution)<p><strong>Resolusi:</strong> {{ $workOrder->resolution }}</p>@endif
     @if(auth()->user()->isTechnician() || auth()->user()->isAdmin() || auth()->user()->isOwner() || auth()->user()->isSuperAdmin())
-        <form method="POST" action="{{ route(auth()->user()->isAdmin() ? 'admin.work-orders.update' : (auth()->user()->isTechnician() ? 'technician.work-orders.update' : 'owner.work-orders.update'), $workOrder) }}">
+        <form method="POST" action="{{ route($workOrderPrefix.'.work-orders.update', $workOrder) }}">
             @csrf @method('PUT')
             <select name="status">
                 <option value="in_progress">In Progress</option>

@@ -151,6 +151,11 @@ class WorkOrderController extends Controller
 
         $user = $request->user();
 
+        $workOrder->loadMissing('reporter');
+        $reporterUrl = $workOrder->reporter
+            ? route(WorkOrder::routePrefixFor($workOrder->reporter).'.work-orders.show', $workOrder)
+            : null;
+
         // Teknisi hanya boleh update status (in_progress/resolved) miliknya.
         if ($user->isTechnician()) {
             $request->validate([
@@ -173,7 +178,7 @@ class WorkOrderController extends Controller
                         NotificationType::WORK_ORDER,
                         'Work Order Selesai',
                         "Work order #{$workOrder->id} ({$workOrder->category}) telah diselesaikan oleh teknisi.",
-                        ['url' => route('owner.work-orders.show', $workOrder), 'work_order_id' => $workOrder->id]
+                        ['url' => $reporterUrl, 'work_order_id' => $workOrder->id]
                     );
                 } catch (\Exception $e) {
                     \Log::warning('Work order resolved notification failed: '.$e->getMessage());
@@ -186,7 +191,7 @@ class WorkOrderController extends Controller
                 'technician_id' => $user->id,
             ]);
 
-            return redirect()->route('owner.work-orders.show', $workOrder)
+            return redirect()->route(WorkOrder::routePrefixFor($user).'.work-orders.index')
                 ->with('success', 'Status work order diperbarui.');
         }
 
@@ -217,7 +222,7 @@ class WorkOrderController extends Controller
                     NotificationType::WORK_ORDER,
                     'Work Order Ditugaskan',
                     "Anda ditugaskan untuk work order #{$workOrder->id} ({$workOrder->category}).",
-                    ['url' => route('owner.work-orders.show', $workOrder), 'work_order_id' => $workOrder->id]
+                    ['url' => route('technician.work-orders.show', $workOrder), 'work_order_id' => $workOrder->id]
                 );
             } catch (\Exception $e) {
                 \Log::warning('Work order assignment notification failed: '.$e->getMessage());
@@ -232,7 +237,7 @@ class WorkOrderController extends Controller
                     NotificationType::WORK_ORDER,
                     'Work Order Selesai',
                     "Work order #{$workOrder->id} ({$workOrder->category}) telah diselesaikan.",
-                    ['url' => route('owner.work-orders.show', $workOrder), 'work_order_id' => $workOrder->id]
+                    ['url' => $reporterUrl, 'work_order_id' => $workOrder->id]
                 );
             } catch (\Exception $e) {
                 \Log::warning('Work order resolved notification failed: '.$e->getMessage());
@@ -246,7 +251,7 @@ class WorkOrderController extends Controller
             'actor_id' => $user->id,
         ]);
 
-        return redirect()->route('owner.work-orders.index')
+        return redirect()->route(WorkOrder::routePrefixFor($user).'.work-orders.index')
             ->with('success', 'Work order diperbarui.');
     }
 
@@ -256,7 +261,7 @@ class WorkOrderController extends Controller
 
         $workOrder->delete();
 
-        return redirect()->route('owner.work-orders.index')
+        return redirect()->route(WorkOrder::routePrefixFor(request()->user()).'.work-orders.index')
             ->with('success', 'Work order dihapus.');
     }
 }

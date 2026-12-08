@@ -109,6 +109,22 @@ class WorkOrder extends Model
         return $this->belongsTo(Dispute::class, 'legacy_dispute_id');
     }
 
+    /**
+     * Prefix route work order yang dapat diakses user sesuai rolenya.
+     *
+     * Teknisi tidak boleh diarahkan ke route owner/admin karena middleware
+     * role akan menolaknya dengan 403.
+     */
+    public static function routePrefixFor(User $user): string
+    {
+        return match (true) {
+            $user->isTechnician() => 'technician',
+            $user->isAdmin() => 'admin',
+            $user->isPencari() => 'tenant',
+            default => 'owner',
+        };
+    }
+
     public function isAssignedTo(User $user): bool
     {
         return $this->assigned_technician_id === $user->id;

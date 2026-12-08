@@ -22,13 +22,15 @@
         $user->hasRole('super_admin') => 'from-violet-600 to-indigo-600',
         $user->isOwner() => 'from-orange-500 to-orange-600',
         $user->isAdmin() => 'from-sky-600 to-blue-600',
+        $user->isTechnician() => 'from-teal-600 to-emerald-600',
         default => 'from-orange-500 to-orange-600',
     };
     $roleLabel = match(true) {
         $user->hasRole('super_admin') => 'Super Admin',
         $user->isOwner() => 'Owner',
         $user->isAdmin() => 'Admin Kos',
-        default => 'pencari',
+        $user->isTechnician() => 'Teknisi',
+        default => 'Pencari',
     };
 
     // Extract frequently used badge values with defaults
@@ -172,6 +174,12 @@
                         $navItem('owner.laporan.index', 'Laporan', 'ri-file-chart-line'),
                         $navItem('owner.advertising.dashboard', 'Advertising', 'ri-megaphone-line'),
                     ];
+                } elseif ($user->isTechnician()) {
+                    if (\Illuminate\Support\Facades\Route::has('technician.work-orders.index')) {
+                        $groups['Pekerjaan'] = [
+                            $navItem('technician.work-orders.index', 'Work Order', 'ri-tools-line'),
+                        ];
+                    }
                 } else {
                     $groups['Manajemen'] = [
                         $navItem('admin.kos.index', 'Kelola Kos', 'ri-building-2-line'),
