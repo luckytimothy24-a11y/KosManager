@@ -12,61 +12,85 @@
         }" class="space-y-6">
 
         {{-- Hero Search --}}
-        <div class="bg-primary-700 rounded-xl p-5 sm:p-8 text-white relative overflow-hidden">
+        <section aria-label="Cari kos" class="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary-600 via-primary-600 to-orange-600 p-5 text-white shadow-xl shadow-primary-500/20 sm:p-8">
+            <div class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/15 blur-2xl"></div>
+            <div class="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-amber-300/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute inset-0 opacity-[0.08]"
+                 style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 22px 22px;"></div>
+
             <div class="relative">
-                <h1 class="text-lg sm:text-2xl font-bold">Cari Kos Impianmu</h1>
-                <p class="mt-1 text-primary-100/80 text-sm">Temukan kos yang cocok untuk kebutuhanmu.</p>
-                <form method="GET" action="{{ route('tenant.kos.index') }}" class="mt-4 flex flex-col sm:flex-row gap-3">
-                    <div class="relative flex-1 max-w-lg">
-                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
-                        <label for="search-kos" class="sr-only">Cari kos atau fasilitas</label>
-                        <input type="text" name="q" id="search-kos" value="{{ request('q') }}" placeholder="Cari kos atau fasilitas..." autocomplete="off"
-                               class="w-full pl-10 pr-4 py-3 rounded-xl bg-white/95 dark:bg-surface-elevated/95 text-slate-900 dark:text-slate-50 text-sm placeholder-slate-500 focus:ring-2 focus:ring-white/30 transition border-0 shadow-sm">
-                    </div>
-                    <div class="relative sm:w-64">
-                        <i class="ri-map-pin-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
-                        <label for="search-loc" class="sr-only">Lokasi</label>
-                        <input type="text" name="loc" id="search-loc" value="{{ request('loc') }}"
-                               placeholder="Pilih lokasi..." list="loc-suggestions" autocomplete="off"
-                               class="w-full pl-10 pr-4 py-3 rounded-xl bg-white/95 dark:bg-surface-elevated/95 text-slate-900 dark:text-slate-50 text-sm placeholder-slate-400 focus:ring-2 focus:ring-white/30 transition border-0 shadow-sm">
-                        <datalist id="loc-suggestions">
-                            @foreach(($locations ?? collect()) as $l)
-                                <option value="{{ $l->address }}">{{ $l->kos_count }} kos</option>
-                            @endforeach
-                        </datalist>
-                    </div>
-                    <button type="button" x-on:click="filterOpen = !filterOpen"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur text-sm font-semibold transition border border-white/20">
-                        <i class="ri-filter-3-line"></i> Filter
-                        @if(request()->hasAny(['q', 'loc', 'price_min', 'price_max', 'facilities', 'tersedia_only']) || request('sort', 'terbaru') !== 'terbaru')
-                            <span class="w-2 h-2 rounded-full bg-white"></span>
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] backdrop-blur">
+                    <i class="ri-compass-3-line text-xs"></i> Jelajahi Kos
+                </span>
+                <h1 class="mt-3 text-2xl font-black leading-tight tracking-tight sm:text-3xl">Cari Kos Impianmu</h1>
+                <p class="mt-1.5 hidden max-w-xl text-sm leading-relaxed text-white/85 sm:block">Temukan kos yang cocok untuk kebutuhanmu. Bandingkan harga, fasilitas, dan kamar tersedia dari data pemilik.</p>
+
+                <form method="GET" action="{{ route('tenant.kos.index') }}" role="search" aria-label="Cari kos" class="mt-4 rounded-2xl bg-white/95 p-2 shadow-xl shadow-primary-950/10 backdrop-blur sm:mt-5 dark:bg-surface-elevated/95">
+                    <div class="flex flex-col gap-2 sm:flex-row">
+                        <div class="relative flex-1">
+                            <i class="ri-search-line pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <label for="search-kos" class="sr-only">Cari kos atau fasilitas</label>
+                            <input type="text" name="q" id="search-kos" value="{{ request('q') }}" placeholder="Cari kos atau fasilitas..." autocomplete="off"
+                                   class="h-11 w-full rounded-xl border-0 bg-slate-50 pl-10 pr-4 text-sm font-medium text-slate-900 placeholder-slate-400 outline-none transition focus:bg-white focus:ring-2 focus:ring-primary-500/30 sm:h-12 dark:bg-white/[0.06] dark:text-slate-50 dark:focus:bg-white/[0.08]">
+                        </div>
+                        <div class="flex items-stretch gap-2">
+                            <div class="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
+                                <i class="ri-map-pin-2-line pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <label for="search-loc" class="sr-only">Lokasi</label>
+                                <input type="text" name="loc" id="search-loc" value="{{ request('loc') }}"
+                                       placeholder="Pilih lokasi..." list="loc-suggestions" autocomplete="off"
+                                       class="h-11 w-full rounded-xl border-0 bg-slate-50 pl-10 pr-4 text-sm font-medium text-slate-900 placeholder-slate-400 outline-none transition focus:bg-white focus:ring-2 focus:ring-primary-500/30 sm:h-12 dark:bg-white/[0.06] dark:text-slate-50 dark:focus:bg-white/[0.08]">
+                                <datalist id="loc-suggestions">
+                                    @foreach(($locations ?? collect()) as $l)
+                                        <option value="{{ $l->address }}">{{ $l->kos_count }} kos</option>
+                                    @endforeach
+                                </datalist>
+                            </div>
+                            <button type="button" x-on:click="filterOpen = !filterOpen"
+                                    class="inline-flex h-11 w-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:border-primary-300 hover:text-primary-600 active:scale-[0.98] sm:h-12 sm:w-auto sm:px-4 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-slate-200"
+                                    aria-label="Buka filter dan urutkan" :aria-expanded="filterOpen.toString()">
+                                <i class="ri-filter-3-line"></i><span class="hidden sm:inline">Filter</span>
+                                @if(request()->hasAny(['q', 'loc', 'price_min', 'price_max', 'facilities', 'tersedia_only']) || request('sort', 'terbaru') !== 'terbaru')
+                                    <span class="h-2 w-2 rounded-full bg-primary-500"></span>
+                                @endif
+                            </button>
+                            <button type="submit"
+                                    class="inline-flex h-11 w-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:from-primary-600 hover:to-primary-700 active:scale-[0.98] sm:h-12 sm:w-auto sm:px-6"
+                                    aria-label="Cari kos">
+                                <i class="ri-search-line"></i><span class="hidden sm:inline">Cari</span>
+                            </button>
+                        </div>
+                        @if(request('sort'))
+                            <input type="hidden" name="sort" value="{{ request('sort') }}">
                         @endif
-                    </button>
-                    <button type="submit" class="px-5 py-3 bg-white text-primary-700 text-sm font-bold rounded-xl hover:bg-primary-50 transition shadow-sm shrink-0">Cari</button>
-                    @if(request('sort'))
-                        <input type="hidden" name="sort" value="{{ request('sort') }}">
-                    @endif
-                    @if(request('price_min'))
-                        <input type="hidden" name="price_min" value="{{ request('price_min') }}">
-                    @endif
-                    @if(request('price_max'))
-                        <input type="hidden" name="price_max" value="{{ request('price_max') }}">
-                    @endif
-                    @if(request('tersedia_only'))
-                        <input type="hidden" name="tersedia_only" value="1">
-                    @endif
-                    @foreach(request('facilities', []) as $fid)
-                        <input type="hidden" name="facilities[]" value="{{ $fid }}">
-                    @endforeach
+                        @if(request('price_min'))
+                            <input type="hidden" name="price_min" value="{{ request('price_min') }}">
+                        @endif
+                        @if(request('price_max'))
+                            <input type="hidden" name="price_max" value="{{ request('price_max') }}">
+                        @endif
+                        @if(request('tersedia_only'))
+                            <input type="hidden" name="tersedia_only" value="1">
+                        @endif
+                        @foreach(request('facilities', []) as $fid)
+                            <input type="hidden" name="facilities[]" value="{{ $fid }}">
+                        @endforeach
+                    </div>
                 </form>
+
+                <div class="mt-4 hidden flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold text-white/80 sm:flex">
+                    <span class="inline-flex items-center gap-1.5"><i class="ri-shield-check-line text-emerald-300"></i> Data kamar dari pemilik</span>
+                    <span class="inline-flex items-center gap-1.5"><i class="ri-money-dollar-circle-line text-amber-200"></i> Harga transparan</span>
+                    <span class="inline-flex items-center gap-1.5"><i class="ri-chat-3-line text-sky-200"></i> Tanya owner langsung</span>
+                </div>
             </div>
-        </div>
+        </section>
 
         {{-- Quick Filter Chips (populer dulu: WiFi, CCTV, Parkir, dst.) --}}
         @if($fasilitasList->isNotEmpty())
-            <div class="flex items-start gap-2 flex-wrap" aria-label="Filter cepat">
-                        <span class="text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400 mt-2 shrink-0">Cari cepat:</span>
-                <div class="flex flex-wrap gap-2">
+            <div class="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" aria-label="Filter cepat">
+                <span class="shrink-0 text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">Cari cepat:</span>
+                <div class="flex shrink-0 gap-2 sm:w-full sm:flex-wrap sm:shrink">
                     @foreach($fasilitasList->take(8) as $f)
                         @php
                             $activeFids = request('facilities', []);
@@ -76,7 +100,7 @@
                                 : array_values(array_merge($activeFids, [$f->id]));
                         @endphp
                         <a href="{{ request()->fullUrlWithQuery(['facilities' => $nextFids ?: null, 'page' => null]) }}"
-                           class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border transition {{ $isActive ? 'bg-primary-500 text-white border-primary-500 shadow-sm shadow-primary-500/30' : 'bg-white dark:bg-surface-elevated text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:border-primary-300 dark:hover:border-primary-500/50' }}">
+                           class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border transition {{ $isActive ? 'bg-primary-500 text-white border-primary-500 shadow-sm shadow-primary-500/30' : 'bg-white dark:bg-surface-elevated text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:border-primary-300 dark:hover:border-primary-500/50' }}">
                             @if($f->icon)
                                 <i class="{{ $f->icon }} text-[11px]"></i>
                             @endif
@@ -99,12 +123,12 @@
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Jelajahi berdasarkan lokasi</h2>
                     @if(($locations ?? collect())->count() > 6)
-                        <a href="#semua-area" class="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline">
+                        <a href="#semua-area" class="hidden shrink-0 items-center gap-0.5 text-xs font-semibold text-primary-600 hover:underline sm:inline-flex dark:text-primary-400">
                             Lihat semua area <i class="ri-arrow-right-s-line"></i>
                         </a>
                     @endif
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                     @foreach($locations->take(6) as $loc)
                         @php
                             $locActive = $selectedLocation === $loc->address;
@@ -115,7 +139,7 @@
                             }
                         @endphp
                         <a href="{{ $locActive ? request()->fullUrlWithQuery(['loc' => null]) : request()->fullUrlWithQuery(['loc' => $loc->address, 'page' => null]) }}"
-                           class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border transition {{ $locActive ? 'bg-primary-500 text-white border-primary-500 shadow-sm shadow-primary-500/30' : 'bg-white dark:bg-surface-elevated text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:border-primary-300 dark:hover:border-primary-500/50' }}"
+                           class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border transition {{ $locActive ? 'bg-primary-500 text-white border-primary-500 shadow-sm shadow-primary-500/30' : 'bg-white dark:bg-surface-elevated text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:border-primary-300 dark:hover:border-primary-500/50' }}"
                            title="{{ $loc->address }}">
                             <i class="ri-map-pin-2-line text-[11px]"></i>
                             <span class="max-w-[10rem] truncate">{{ $areaName }}</span>
@@ -127,7 +151,7 @@
                     @endforeach
                     @if($selectedLocation && !$locations->contains('address', $selectedLocation))
                         <a href="{{ request()->fullUrlWithQuery(['loc' => null, 'page' => null]) }}"
-                           class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border bg-primary-500 text-white border-primary-500 shadow-sm shadow-primary-500/30 hover:bg-primary-700 transition"
+                           class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border bg-primary-500 text-white border-primary-500 shadow-sm shadow-primary-500/30 hover:bg-primary-700 transition"
                            title="{{ $selectedLocation }}">
                             <i class="ri-map-pin-2-line text-[11px]"></i>
                             <span class="max-w-[10rem] truncate">{{ $selectedLocation }}</span>
@@ -136,7 +160,7 @@
                     @endif
                 </div>
                 @if(($locations ?? collect())->count() > 6)
-                    <div id="semua-area" class="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.08]">
+                    <div id="semua-area" class="-mx-1 hidden gap-2 overflow-x-auto border-t border-slate-100 px-1 pb-1 pt-3 sm:mx-0 sm:flex sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 dark:border-white/[0.08]">
                         @foreach($locations->skip(6) as $loc)
                             @php
                                 $locActive = $selectedLocation === $loc->address;
@@ -146,7 +170,7 @@
                                 }
                             @endphp
                             <a href="{{ $locActive ? request()->fullUrlWithQuery(['loc' => null]) : request()->fullUrlWithQuery(['loc' => $loc->address, 'page' => null]) }}"
-                               class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border transition {{ $locActive ? 'bg-primary-500 text-white border-primary-500 shadow-sm shadow-primary-500/30' : 'bg-white dark:bg-surface-elevated text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:border-primary-300 dark:hover:border-primary-500/50' }}"
+                               class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border transition {{ $locActive ? 'bg-primary-500 text-white border-primary-500 shadow-sm shadow-primary-500/30' : 'bg-white dark:bg-surface-elevated text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:border-primary-300 dark:hover:border-primary-500/50' }}"
                                title="{{ $loc->address }}">
                                 <i class="ri-map-pin-2-line text-[11px]"></i>
                                 <span class="max-w-[10rem] truncate">{{ $areaName }}</span>
@@ -394,45 +418,6 @@
             </div>
         @endif
 
-        {{-- SECTION A — KOS TERPILIH (promosi kos owner) --}}
-        @if(($promotedKos ?? collect())->isNotEmpty())
-            <section aria-label="Kos terpilih" class="space-y-3">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Kos Terpilih</h2>
-                    <span class="inline-flex items-center gap-1 rounded-full text-[11px] font-semibold px-2.5 py-1 bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30">
-                        <i class="ri-star-fill text-[11px]"></i> Kos Unggulan
-                    </span>
-                    <span class="text-meta">Promosi Kos</span>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    @foreach($promotedKos as $promo)
-                        @include('tenant.partials.promoted-kos', ['campaign' => $promo, 'placement' => 'marketplace'])
-                    @endforeach
-                </div>
-            </section>
-            <div class="border-t border-slate-100 dark:border-white/[0.08]"></div>
-        @endif
-
-        {{-- SECTION B — DARI PARTNER (iklan pihak ketiga) --}}
-        @if(($marketplaceAds ?? collect())->isNotEmpty())
-            <section aria-label="Dari partner" class="space-y-3">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Dari Partner</h2>
-                    <span class="text-meta">Iklan Partner</span>
-                </div>
-                <div class="section-tint rounded-xl p-3 sm:p-4 space-y-2.5">
-                    @foreach($marketplaceAds as $ad)
-                        @include('tenant.partials.partner-ad', [
-                            'ad' => $ad,
-                            'placement' => 'marketplace',
-                            'variant' => 'compact',
-                        ])
-                    @endforeach
-                </div>
-            </section>
-            <div class="border-t border-slate-100 dark:border-white/[0.08]"></div>
-        @endif
-
         {{-- Result Count --}}
         @if(!$kosList->isEmpty())
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -539,6 +524,49 @@
             </div>
 
             <div class="flex justify-center">{{ $kosList->links() }}</div>
+        @endif
+
+        {{-- Promosi & partner — ditempatkan setelah hasil organik agar tidak
+             mengganggu pencarian. --}}
+        @if(($promotedKos ?? collect())->isNotEmpty() || ($marketplaceAds ?? collect())->isNotEmpty())
+            <div class="border-t border-slate-100 dark:border-white/[0.08]"></div>
+        @endif
+
+        {{-- SECTION A — KOS TERPILIH (promosi kos owner) --}}
+        @if(($promotedKos ?? collect())->isNotEmpty())
+            <section aria-label="Kos terpilih" class="space-y-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Kos Terpilih</h2>
+                    <span class="inline-flex items-center gap-1 rounded-full text-[11px] font-semibold px-2.5 py-1 bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30">
+                        <i class="ri-star-fill text-[11px]"></i> Kos Unggulan
+                    </span>
+                    <span class="text-meta">Promosi Kos</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    @foreach($promotedKos as $promo)
+                        @include('tenant.partials.promoted-kos', ['campaign' => $promo, 'placement' => 'marketplace'])
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        {{-- SECTION B — DARI PARTNER (iklan pihak ketiga) --}}
+        @if(($marketplaceAds ?? collect())->isNotEmpty())
+            <section aria-label="Dari partner" class="space-y-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Dari Partner</h2>
+                    <span class="text-meta">Iklan Partner</span>
+                </div>
+                <div class="section-tint rounded-xl p-3 sm:p-4 space-y-2.5">
+                    @foreach($marketplaceAds as $ad)
+                        @include('tenant.partials.partner-ad', [
+                            'ad' => $ad,
+                            'placement' => 'marketplace',
+                            'variant' => 'compact',
+                        ])
+                    @endforeach
+                </div>
+            </section>
         @endif
     </div>
 </x-app-layout>

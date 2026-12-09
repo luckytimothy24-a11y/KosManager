@@ -5,6 +5,45 @@
             ['label' => $kos->name],
         ]" />
 
+        {{-- Mobile sticky CTA — selalu terlihat, booking dinonaktifkan bila penuh.
+             Ditempatkan di awal DOM karena posisinya fixed; ini juga menjaga
+             tautan kos saat ini tetap di luar area rekomendasi "Kos Lain". --}}
+        <div class="fixed inset-x-0 bottom-[var(--bottom-nav-total)] z-40 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-xl shadow-[0_-4px_20px_rgba(0,0,0,0.06)] sm:px-4 sm:py-3 lg:hidden dark:border-white/[0.08] dark:bg-surface-elevated/95">
+            <div class="flex items-center gap-2.5">
+                <div class="min-w-0 flex-1">
+                    @if($kamarTersedia->count() > 0)
+                        @if(!is_null($hargaMulai))
+                            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Mulai dari</p>
+                            <p class="text-[15px] font-bold leading-tight text-slate-900 sm:text-lg dark:text-slate-50">Rp {{ number_format($hargaMulai, 0, ',', '.') }}<span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">/bln</span></p>
+                        @else
+                            <p class="text-sm font-bold leading-tight text-slate-900 dark:text-slate-50">Tersedia untuk disewa</p>
+                        @endif
+                        <p class="mt-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">{{ $kamarTersedia->count() }} kamar tersedia</p>
+                    @else
+                        <p class="text-sm font-bold leading-tight text-slate-900 dark:text-slate-50">Kamar sedang penuh</p>
+                        <p class="mt-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">Tanya owner untuk ketersediaan berikutnya.</p>
+                    @endif
+                </div>
+                <a href="{{ route('tenant.kos.ask', $kos) }}"
+                   class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-slate-200">
+                    <i class="ri-question-answer-line"></i> Tanya Owner
+                </a>
+                @if($kamarTersedia->count() > 0)
+                    <a href="{{ route('tenant.booking.create', ['kos_id' => $kos->id]) }}"
+                       class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary-600 px-2.5 py-2.5 text-xs font-bold text-white shadow-sm shadow-primary-500/25 transition hover:bg-primary-700 active:scale-[0.98]"
+                       aria-label="Ajukan Booking">
+                        <i class="ri-calendar-check-line"></i> Booking
+                    </a>
+                @else
+                    <button type="button" disabled title="Semua kamar sedang terisi"
+                            class="inline-flex shrink-0 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-200 px-2.5 py-2.5 text-xs font-bold text-slate-500 opacity-70 dark:bg-slate-700 dark:text-slate-400"
+                            aria-label="Ajukan Booking tidak tersedia karena semua kamar terisi">
+                        <i class="ri-calendar-check-line"></i> Booking
+                    </button>
+                @endif
+            </div>
+        </div>
+
         {{-- Hero Section --}}
         <div class="bg-white dark:bg-surface-elevated rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
             @php
@@ -93,14 +132,8 @@
                         </div>
                     </div>
                 </template>
-                {{-- Thumbnails --}}
-                <div x-show="photos.length > 1" class="flex gap-2 p-3 overflow-x-auto bg-white dark:bg-surface-elevated border-t border-slate-100 dark:border-white/[0.08]">
-                    <template x-for="(ph, i) in photos" :key="i">
-                        <button type="button" @click="idx = i" :class="idx === i ? 'ring-2 ring-primary-500' : 'opacity-70 hover:opacity-100'" class="shrink-0 w-20 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-white/[0.08]">
-                            <img :src="ph" :alt="'Thumb ' + (i+1)" class="w-full h-full object-cover">
-                        </button>
-                    </template>
-                </div>
+                {{-- Thumbnails removed: navigasi foto sudah tersedia di lightbox
+                     agar strip kecil tidak menutupi foto utama. --}}
             </div>
 
             <div class="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -120,7 +153,7 @@
                     </div>
 
                     {{-- Quick Stats --}}
-                    <div class="grid {{ is_null($hargaMulai) ? 'grid-cols-2' : 'grid-cols-3' }} gap-3">
+                    <div class="grid grid-cols-2 gap-3 {{ is_null($hargaMulai) ? '' : 'sm:grid-cols-3' }}">
                         <div class="metric-card text-center">
                             <p class="text-label">Total Kamar</p>
                             <p class="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-50">{{ $allKamar->count() }}</p>
@@ -130,9 +163,9 @@
                             <p class="mt-0.5 text-lg font-bold text-green-700 dark:text-green-300">{{ $kamarTersedia->count() }}</p>
                         </div>
                         @if(!is_null($hargaMulai))
-                            <div class="metric-card text-center px-2">
+                            <div class="metric-card col-span-2 text-center px-2 sm:col-span-1">
                                 <p class="text-label text-primary-500/70 dark:text-primary-400/60">Mulai dari</p>
-                                <p class="mt-0.5 text-sm font-semibold leading-tight text-primary-700 break-words dark:text-primary-300">Rp {{ number_format($hargaMulai, 0, ',', '.') }}<span class="text-meta">/bln</span></p>
+                                <p class="mt-0.5 whitespace-nowrap text-sm font-semibold leading-tight text-primary-700 dark:text-primary-300">Rp {{ number_format($hargaMulai, 0, ',', '.') }}<span class="text-meta">/bln</span></p>
                             </div>
                         @endif
                     </div>
@@ -221,6 +254,40 @@
 
                 {{-- Sidebar --}}
                 <aside class="space-y-4">
+                    <div class="relative overflow-hidden rounded-2xl border border-primary-100 bg-gradient-to-br from-orange-50 via-white to-white p-5 shadow-sm dark:border-primary-500/20 dark:from-primary-500/[0.08] dark:via-surface-elevated dark:to-surface-elevated">
+                        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-primary-600/80 dark:text-primary-300/80">Mulai dari</p>
+                        @if(!is_null($hargaMulai))
+                            <p class="mt-1 text-2xl font-black tracking-tight text-slate-900 dark:text-slate-50">Rp {{ number_format($hargaMulai, 0, ',', '.') }}<span class="text-xs font-medium text-slate-500 dark:text-slate-400">/bln</span></p>
+                        @else
+                            <p class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">Hubungi pemilik</p>
+                        @endif
+                        <p class="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold {{ $kamarTersedia->count() > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ $kamarTersedia->count() > 0 ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
+                            {{ $kamarTersedia->count() > 0 ? $kamarTersedia->count().' kamar tersedia' : 'Semua kamar sedang terisi' }}
+                        </p>
+
+                        @if($kamarTersedia->count() > 0)
+                            <a href="{{ route('tenant.booking.create', ['kos_id' => $kos->id]) }}" class="btn-primary mt-4 w-full">
+                                <i class="ri-calendar-check-line"></i> Ajukan Booking
+                            </a>
+                        @else
+                            <button type="button" disabled title="Semua kamar sedang terisi"
+                                    class="btn-primary mt-4 w-full">
+                                <i class="ri-calendar-check-line"></i> Ajukan Booking
+                            </button>
+                            <p class="mt-2 text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">Booking dibuka saat ada kamar kosong.</p>
+                        @endif
+                        <a href="{{ route('tenant.kos.ask', $kos) }}" class="btn-secondary mt-2 w-full">
+                            <i class="ri-question-answer-line"></i> Tanya Owner
+                        </a>
+
+                        <div class="mt-4 space-y-2 border-t border-primary-100/70 pt-3 text-[11px] font-medium text-slate-500 dark:border-white/[0.08] dark:text-slate-400">
+                            <p class="flex items-center gap-2"><i class="ri-shield-check-line text-emerald-500"></i> Booking dikonfirmasi pengelola</p>
+                            <p class="flex items-center gap-2"><i class="ri-price-tag-3-line text-primary-500"></i> Harga jelas sebelum booking</p>
+                            <p class="flex items-center gap-2"><i class="ri-map-pin-2-line text-rose-500"></i> Lokasi tersedia di Google Maps</p>
+                        </div>
+                    </div>
+
                     <div class="rounded-xl border border-slate-100 dark:border-white/[0.08] bg-slate-50/60 dark:bg-surface-elevated/40 p-5">
                         <h2 class="text-label">Informasi Pemilik</h2>
                         <div class="mt-3 flex items-center gap-3">
@@ -683,25 +750,7 @@
             </div>
         @endif
     </div>
-
-    @if($kamarTersedia->count())
-        <div class="fixed inset-x-0 bottom-[var(--bottom-nav-total)] z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-xl shadow-[0_-4px_20px_rgba(0,0,0,0.06)] lg:hidden dark:border-white/[0.08] dark:bg-surface-elevated/95">
-            <div class="flex items-center gap-3">
-                <div class="min-w-0 flex-1">
-                    @if(!is_null($hargaMulai))
-                        <p class="text-meta font-medium uppercase tracking-wide">Mulai dari</p>
-                        <p class="text-lg font-semibold leading-tight text-slate-900 dark:text-slate-50">Rp {{ number_format($hargaMulai, 0, ',', '.') }}<span class="text-meta">/bln</span></p>
-                    @else
-                        <p class="text-lg font-semibold text-slate-900 dark:text-slate-50 leading-tight">Tersedia untuk disewa</p>
-                    @endif
-                </div>
-                <a href="#kamar" class="btn-primary shrink-0">
-                    <i class="ri-door-open-line"></i> Pilih Kamar
-                </a>
-            </div>
-        </div>
-        <div class="h-24 lg:hidden"></div>
-    @endif
+    <div class="h-24 lg:hidden"></div>
 
     {{-- Record this kos into recently-viewed (localStorage) --}}
     @php

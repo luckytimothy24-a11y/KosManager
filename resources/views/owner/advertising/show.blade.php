@@ -129,9 +129,15 @@
                         @endif
                     </div>
                 @else
-                    <a href="{{ $campaign->kos ? route('tenant.kos.show', $campaign->kos) : '#' }}" target="_blank" class="mt-4 w-full inline-flex items-center justify-center gap-2 text-xs font-semibold bg-slate-100 dark:bg-surface-elevated hover:bg-primary-50 text-slate-700 dark:text-slate-200 hover:text-primary-600 px-4 py-2.5 rounded-xl transition">
-                        Lihat halaman kos <i class="ri-external-link-line"></i>
-                    </a>
+                    @if($campaign->kos && $campaign->kos->isPublished())
+                        <a href="{{ route('tenant.kos.show', $campaign->kos) }}" target="_blank" class="mt-4 w-full inline-flex items-center justify-center gap-2 text-xs font-semibold bg-slate-100 dark:bg-surface-elevated hover:bg-primary-50 text-slate-700 dark:text-slate-200 hover:text-primary-600 px-4 py-2.5 rounded-xl transition">
+                            Lihat halaman kos <i class="ri-external-link-line"></i>
+                        </a>
+                    @else
+                        <span class="mt-4 w-full inline-flex items-center justify-center gap-2 text-xs font-semibold bg-slate-100 text-slate-500 px-4 py-2.5 rounded-xl dark:bg-white/[0.06] dark:text-slate-400" title="Kos sedang tidak tayang di marketplace">
+                            <i class="ri-eye-off-line"></i> Kos tidak tayang
+                        </span>
+                    @endif
                 @endif
             </div>
 

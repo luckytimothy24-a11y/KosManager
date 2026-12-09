@@ -66,6 +66,75 @@ class AdminCapabilityTest extends TestCase
             ->assertSee('Butuh bantuan sengketa.');
     }
 
+    public function test_admin_audit_thread_is_filtered_per_kos(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        [$tenant, $kosA] = $this->makeStay($owner);
+        $kosB = Kos::factory()->create(['owner_id' => $owner->id, 'status' => 'active']);
+        $admin = $this->makeAdminFor($kosA);
+        $admin->assignedKos()->attach($kosB->id);
+
+        Message::factory()->create([
+            'kos_id' => $kosA->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $tenant->id,
+            'receiver_id' => $owner->id,
+            'message' => 'Pesan khusus kos A.',
+        ]);
+        Message::factory()->create([
+            'kos_id' => $kosB->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $tenant->id,
+            'receiver_id' => $owner->id,
+            'message' => 'Pesan khusus kos B.',
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.messages.index'))
+            ->assertOk()
+            ->assertSee(route('admin.messages.show', ['tenant' => $tenant->id, 'kos' => $kosA->id]), false);
+
+        $this->actingAs($admin)->get(route('admin.messages.show', ['tenant' => $tenant->id, 'kos' => $kosA->id]))
+            ->assertOk()
+            ->assertSee('Pesan khusus kos A.')
+            ->assertDontSee('Pesan khusus kos B.');
+
+        $this->actingAs($admin)->get(route('admin.messages.show', ['tenant' => $tenant->id, 'kos' => $kosB->id]))
+            ->assertOk()
+            ->assertSee('Pesan khusus kos B.')
+            ->assertDontSee('Pesan khusus kos A.');
+
+        $kosLuar = Kos::factory()->create(['owner_id' => $owner->id, 'status' => 'active']);
+
+        $this->actingAs($admin)->get(route('admin.messages.show', ['tenant' => $tenant->id, 'kos' => $kosLuar->id]))
+            ->assertForbidden();
+    }
+
+    public function test_superadmin_can_access_message_audit(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        [$tenant, $kos] = $this->makeStay($owner);
+        Message::factory()->create([
+            'kos_id' => $kos->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $tenant->id,
+            'receiver_id' => $owner->id,
+            'message' => 'Audit super admin.',
+        ]);
+        $superadmin = User::factory()->create(['role' => 'super_admin']);
+
+        $this->actingAs($superadmin)->get(route('admin.messages.index'))
+            ->assertOk()
+            ->assertSee('Audit super admin.');
+
+        $this->actingAs($superadmin)->get(route('admin.messages.show', ['tenant' => $tenant->id, 'kos' => $kos->id]))
+            ->assertOk()
+            ->assertSee('Audit super admin.');
+
+        $this->actingAs($superadmin)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('admin.messages.index'), false);
+    }
+
     public function test_admin_cannot_read_outside_assignment(): void
     {
         $owner = User::factory()->create(['role' => 'owner']);

@@ -580,3 +580,45 @@ form[aria-busy='true'] button[type='submit']::after {
         animation: none;
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Chat canvas & scrollbar
+   --------------------------------------------------------------------------- */
+.chat-canvas {
+    background-color: #fbfaf8;
+    background-image:
+        radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.14) 1px, transparent 0),
+        linear-gradient(180deg, rgba(255, 247, 237, 0.5), rgba(248, 250, 252, 0.25));
+    background-size: 18px 18px, 100% 100%;
+}
+
+.dark .chat-canvas {
+    background-color: #162032;
+    background-image:
+        radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.1) 1px, transparent 0),
+        linear-gradient(180deg, rgba(67, 20, 7, 0.16), rgba(15, 23, 42, 0));
+    background-size: 18px 18px, 100% 100%;
+}
+
+.chat-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+.chat-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.chat-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.4);
+    border-radius: 9999px;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(148, 163, 184, 0.65);
+}

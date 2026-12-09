@@ -60,10 +60,151 @@ class ChatMessageTest extends TestCase
         $response->assertSee('Chat dengan Owner');
         $response->assertSee($this->owner->name);
         $response->assertSee('AC kamar saya rusak');
-        $response->assertSee('Topik (opsional)');
-        $response->assertSee('aria-label="Pilih topik pesan"', false);
-        $response->assertSee('<input type="hidden" name="category"', false);
+        $response->assertSee('Kirim ke Owner');
+        $response->assertSee('name="kos_id" value="'.$this->kos->id.'"', false);
+        $response->assertDontSee('Topik (opsional)');
+        $response->assertDontSee('aria-label="Pilih topik pesan"', false);
+        $response->assertDontSee('<input type="hidden" name="category"', false);
         $response->assertDontSee('<input type="radio" name="category"', false);
+    }
+
+    public function test_tenant_chat_uses_honest_private_status_and_quick_replies(): void
+    {
+        Message::factory()->create([
+            'kos_id' => $this->kos->id,
+            'owner_id' => $this->owner->id,
+            'sender_id' => $this->tenant->id,
+            'receiver_id' => $this->owner->id,
+            'category' => null,
+            'message' => 'Halo owner',
+        ]);
+
+        $response = $this->actingAs($this->tenant)->get(route('tenant.messages.index'));
+
+        $response->assertOk();
+        // Status tidak boleh mengklaim owner sedang online.
+        $response->assertSee('Chat privat');
+        $response->assertDontSee('Terhubung');
+        // Quick reply penghuni aktif + CTA tagihan.
+        $response->assertSee('Balasan cepat');
+        $response->assertSee('Ada kendala di kamar');
+        $response->assertSee('aria-label="Lihat tagihan"', false);
+        $response->assertSee(route('tenant.tagihan.index'), false);
+        $response->assertSee('aria-label="Ke pesan terbaru"', false);
+    }
+
+    public function test_non_resident_chat_shows_booking_cta_and_seeker_quick_replies(): void
+    {
+        $seeker = User::factory()->create(['role' => 'pencari']);
+
+        Message::factory()->create([
+            'kos_id' => $this->kos->id,
+            'owner_id' => $this->owner->id,
+            'sender_id' => $seeker->id,
+            'receiver_id' => $this->owner->id,
+            'category' => null,
+            'message' => 'Halo, masih ada kamar?',
+        ]);
+
+        $response = $this->actingAs($seeker)->get(route('tenant.messages.index', ['kos' => $this->kos->id]));
+
+        $response->assertOk();
+        $response->assertSee('Calon penghuni');
+        $response->assertSee('Kamar masih tersedia?');
+        $response->assertSee('aria-label="Ajukan booking"', false);
+        $response->assertSee(route('tenant.booking.create', ['kos_id' => $this->kos->id]), false);
+        $response->assertDontSee('Terhubung');
+    }
+
+    public function test_unread_divider_only_appears_on_first_open(): void
+    {
+        Message::factory()->create([
+            'kos_id' => $this->kos->id,
+            'owner_id' => $this->owner->id,
+            'sender_id' => $this->owner->id,
+            'receiver_id' => $this->tenant->id,
+            'category' => null,
+            'message' => 'Balasan owner yang belum dibaca',
+            'read_at' => null,
+        ]);
+
+        $first = $this->actingAs($this->tenant)->get(route('tenant.messages.index'));
+        $first->assertOk()->assertSee('Pesan baru');
+        // Badge unread di daftar samping langsung bersih untuk thread aktif.
+        $first->assertDontSee('absolute -top-1 -right-1 flex h-5', false);
+
+        // Setelah dibuka, pesan ditandai read dan pemisah tidak muncul lagi.
+        $second = $this->actingAs($this->tenant)->get(route('tenant.messages.index'));
+        $second->assertOk()->assertDontSee('Pesan baru');
+    }
+
+    public function test_feed_endpoint_returns_new_messages_and_marks_them_read(): void
+    {
+        $message = Message::factory()->create([
+            'kos_id' => $this->kos->id,
+            'owner_id' => $this->owner->id,
+            'sender_id' => $this->owner->id,
+            'receiver_id' => $this->tenant->id,
+            'category' => null,
+            'message' => 'Balasan owner untuk append',
+            'read_at' => null,
+        ]);
+
+        $response = $this->actingAs($this->tenant)
+            ->getJson(route('tenant.messages.feed', ['kos' => $this->kos->id, 'since' => 0]));
+
+        $response->assertOk()
+            ->assertJsonPath('data.new_count', 1)
+            ->assertJsonPath('data.latest_id', $message->id);
+
+        $this->assertStringContainsString('Balasan owner untuk append', $response->json('data.html'));
+        $this->assertNotNull($message->fresh()->read_at);
+    }
+
+    public function test_tenant_can_send_message_without_topic(): void
+    {
+        $response = $this->actingAs($this->tenant)->post(route('tenant.messages.store'), [
+            'message' => 'Halo owner, saya ingin bertanya.',
+        ]);
+
+        $response->assertRedirect(route('tenant.messages.index', ['kos' => $this->kos->id]));
+        $this->assertDatabaseHas('messages', [
+            'kos_id' => $this->kos->id,
+            'owner_id' => $this->owner->id,
+            'sender_id' => $this->tenant->id,
+            'receiver_id' => $this->owner->id,
+            'category' => null,
+            'message' => 'Halo owner, saya ingin bertanya.',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $this->owner->id,
+            'type' => 'message',
+        ]);
+    }
+
+    public function test_unpublished_kos_thread_keeps_history_but_disables_composer_and_dead_links(): void
+    {
+        Message::factory()->create([
+            'kos_id' => $this->kos->id,
+            'owner_id' => $this->owner->id,
+            'sender_id' => $this->tenant->id,
+            'receiver_id' => $this->owner->id,
+            'category' => null,
+            'message' => 'Riwayat chat tetap ada',
+        ]);
+
+        $this->kos->update(['status' => 'inactive']);
+
+        $response = $this->actingAs($this->tenant)
+            ->get(route('tenant.messages.index', ['kos' => $this->kos->id]));
+
+        $response->assertOk();
+        $response->assertSee('Kos ini sedang tidak tayang');
+        $response->assertSee('Pesan baru dinonaktifkan');
+        $response->assertSee('Riwayat chat tetap ada');
+        $response->assertDontSee('Kirim ke Owner');
+        $response->assertDontSee('name="kos_id"', false);
+        $response->assertDontSee(route('tenant.kos.show', $this->kos), false);
     }
 
     public function test_tenant_can_send_message_to_owner(): void
@@ -187,6 +328,40 @@ class ChatMessageTest extends TestCase
             'receiver_id' => $this->owner->id,
         ]);
         $this->assertNotNull(Message::where('kos_id', $this->kos->id)->where('receiver_id', $this->owner->id)->first()->read_at);
+    }
+
+    public function test_owner_chat_shows_private_status_and_unread_divider_only_on_first_open(): void
+    {
+        Message::factory()->create([
+            'kos_id' => $this->kos->id,
+            'owner_id' => $this->owner->id,
+            'sender_id' => $this->tenant->id,
+            'receiver_id' => $this->owner->id,
+            'category' => null,
+            'message' => 'Pesan tenant belum dibaca',
+            'read_at' => null,
+        ]);
+
+        $first = $this->actingAs($this->owner)->get(route('owner.messages.show', [
+            'tenant' => $this->tenant,
+            'kos' => $this->kos->id,
+        ]));
+
+        $first->assertOk();
+        $first->assertSee('Chat privat');
+        $first->assertDontSee('Chat Aktif');
+        $first->assertSee('Balasan Cepat');
+        $first->assertSee('aria-label="Ke pesan terbaru"', false);
+        $first->assertSee('Pesan baru');
+
+        // Setelah dibuka, pesan ditandai read dan pemisah tidak muncul lagi.
+        $second = $this->actingAs($this->owner)->get(route('owner.messages.show', [
+            'tenant' => $this->tenant,
+            'kos' => $this->kos->id,
+        ]));
+
+        $second->assertOk();
+        $second->assertDontSee('Pesan baru');
     }
 
     public function test_messages_to_different_owners_stay_in_separate_threads(): void

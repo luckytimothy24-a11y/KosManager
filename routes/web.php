@@ -472,6 +472,7 @@ Route::middleware(['auth', 'role:pencari', 'billing'])->prefix('tenant')->name('
     Route::get('messages', [TenantMessageController::class, 'index'])->name('messages.index');
     Route::post('messages', [TenantMessageController::class, 'store'])->middleware('throttle:30,1')->name('messages.store');
     Route::get('messages/latest', [TenantMessageController::class, 'latest'])->name('messages.latest');
+    Route::get('messages/feed', [TenantMessageController::class, 'feed'])->name('messages.feed');
 
     // Customer Service — kanal terpisah dari "Hubungi Owner" (tenant ↔ Admin/Super Admin).
     Route::get('cs', [TenantCsController::class, 'index'])->name('cs.index');
@@ -533,6 +534,7 @@ Route::middleware(['auth', 'role:pencari', 'billing'])->prefix('tenant')->name('
 Route::middleware(['auth', 'role:pencari'])->prefix('tenant')->name('tenant.')->group(function () {
     Route::get('kos/{kos}/tanya', [TenantMessageController::class, 'ask'])->name('kos.ask');
     Route::post('kos/{kos}/tanya', [TenantMessageController::class, 'askStore'])->middleware('throttle:5,60')->name('kos.ask.store');
+    // Alias lama "Pertanyaan Saya" → satu thread chat di /tenant/messages?kos=.
     Route::get('inquiries', [TenantMessageController::class, 'inquiries'])->name('inquiries.index');
     Route::get('inquiries/{kos}', [TenantMessageController::class, 'inquiryShow'])->name('inquiries.show');
     Route::put('inquiries/{message}', [TenantMessageController::class, 'inquiryUpdate'])->name('inquiries.update');

@@ -141,20 +141,33 @@ class MessageController extends Controller
             ? Kos::pluck('id')
             : $admin->assignedKos()->pluck('kos.id');
 
+        // Daftar percakapan dikelompokkan per (kos, tenant). Saat membuka
+        // salah satunya, filter ?kos= menjaga agar audit tetap satu thread
+        // dan tidak mencampur pesan dari kos lain.
+        $requestedKosId = $request->query('kos');
+        $kosFilter = null;
+        if ($requestedKosId !== null && $requestedKosId !== '') {
+            $requestedKosId = (int) $requestedKosId;
+            abort_unless($kosIds->contains($requestedKosId), 403, 'Kos tidak dalam scope Anda.');
+            $kosFilter = $requestedKosId;
+        }
+
+        $tenantScope = function ($q) use ($tenant) {
+            $q->where('sender_id', $tenant->id)->orWhere('receiver_id', $tenant->id);
+        };
+
         $linked = Message::whereIn('kos_id', $kosIds)
             ->whereNotNull('owner_id')
-            ->where(function ($q) use ($tenant) {
-                $q->where('sender_id', $tenant->id)->orWhere('receiver_id', $tenant->id);
-            })
+            ->where($tenantScope)
+            ->when($kosFilter, fn ($q) => $q->where('kos_id', $kosFilter))
             ->exists();
         abort_unless($linked, 403, 'Tenant tidak terkait dengan kos dalam scope Anda.');
 
         $messages = Message::with('sender', 'kos')
             ->whereIn('kos_id', $kosIds)
             ->whereNotNull('owner_id')
-            ->where(function ($q) use ($tenant) {
-                $q->where('sender_id', $tenant->id)->orWhere('receiver_id', $tenant->id);
-            })
+            ->where($tenantScope)
+            ->when($kosFilter, fn ($q) => $q->where('kos_id', $kosFilter))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get()
@@ -163,7 +176,14 @@ class MessageController extends Controller
 
         abort_unless($messages->isNotEmpty(), 404);
 
-        $kosName = $messages->first()?->kos?->name ?? 'Kos';
+        $kosNames = $messages
+            ->map(fn (Message $message) => $message->kos?->name)
+            ->filter()
+            ->unique()
+            ->values();
+        $kosName = $kosNames->count() > 1
+            ? $kosNames->first().' +'.($kosNames->count() - 1).' kos lain'
+            : ($kosNames->first() ?? 'Kos');
 
         try {
             AuditLogService::create(
@@ -247,6 +267,15 @@ class MessageController extends Controller
 
         abort_unless($messages->isNotEmpty(), 404);
 
+        // Simpan id pesan masuk pertama yang belum dibaca sebelum ditandai
+        // read, agar view bisa menampilkan pemisah "Pesan baru".
+        $firstUnreadId = Message::forOwner((int) $owner->id)
+            ->between((int) $owner->id, (int) $tenant->id)
+            ->where('kos_id', $kosId)
+            ->unread((int) $owner->id)
+            ->min('id');
+        $firstUnreadId = $firstUnreadId ? (int) $firstUnreadId : null;
+
         Message::forOwner((int) $owner->id)
             ->between((int) $owner->id, (int) $tenant->id)
             ->where('kos_id', $kosId)
@@ -281,7 +310,7 @@ class MessageController extends Controller
             ->get();
         $conversations = self::conversationList($allMessages, $owner);
 
-        return view('owner.messages.show', compact('tenant', 'messages', 'kosName', 'context', 'conversations', 'kosId'));
+        return view('owner.messages.show', compact('tenant', 'messages', 'kosName', 'context', 'conversations', 'kosId', 'firstUnreadId'));
     }
 
     /**

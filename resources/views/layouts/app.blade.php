@@ -200,7 +200,7 @@
                                      <span class="absolute top-2 right-2 w-2 h-2 bg-primary-500 rounded-full ring-2 ring-white"></span>
                                  @endif
                              </a>
-                         @elseif(auth()->check() && auth()->user()->isAdmin())
+                         @elseif(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isSuperAdmin()))
                              <a href="{{ route('admin.messages.index') }}"
                                 class="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                                 aria-label="Pesan tenant">

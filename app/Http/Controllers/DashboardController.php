@@ -361,13 +361,6 @@ class DashboardController extends Controller
             $pendingCheckout = $penghuni->checkOuts()->where('status', 'pending')->exists();
             $kontrak = $penghuni->kontraks()->where('status', 'active')->first();
 
-            // Pending bookings (menunggu pembayaran) milik tenant ini
-            $pendingBookings = Booking::where('user_id', $user->id)
-                ->where('status', 'pending')
-                ->with(['kos', 'kamar'])
-                ->latest()
-                ->get();
-
             $nearestDue = $penghuni?->tagihans()?->outstanding()?->orderBy('due_date')?->value('due_date');
 
             $lastPayment = $penghuni?->pembayarans()?->where('verification_status', 'approved')?->latest('payment_date')?->first();
@@ -393,6 +386,14 @@ class DashboardController extends Controller
                 'last_payment_date' => ($lastPayment?->payment_date ?? null),
             ];
         }
+
+        // Pending bookings (menunggu pembayaran) milik tenant ini — relevan juga
+        // untuk pencari yang belum punya kamar (booking belum selesai).
+        $pendingBookings = Booking::where('user_id', $user->id)
+            ->where('status', 'pending')
+            ->with(['kos', 'kamar'])
+            ->latest()
+            ->get();
 
         $favoriteCount = Favorite::where('user_id', $user->id)
             ->whereHas('kos', fn ($q) => $q->published())

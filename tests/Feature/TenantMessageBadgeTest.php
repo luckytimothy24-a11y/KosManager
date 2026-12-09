@@ -140,13 +140,14 @@ class TenantMessageBadgeTest extends TestCase
         $response->assertSee(route('tenant.messages.index'), false);
     }
 
-    public function test_tenant_bottom_nav_has_owner_chat_entry(): void
+    public function test_tenant_bottom_nav_has_messages_entry(): void
     {
         $response = $this->actingAs($this->tenant)->get(route('dashboard'));
 
         $response->assertOk();
-        // Bottom nav memberi akses "Owner"; topbar memberi akses "Hubungi Owner".
-        $response->assertSee('aria-label="Owner"', false);
+        // Navigasi pencari: bottom nav memakai "Pesan"; topbar tetap
+        // menyediakan akses cepat "Hubungi Owner".
+        $response->assertSee('aria-label="Pesan"', false);
         $response->assertSee('aria-label="Hubungi Owner"', false);
         $response->assertSee('aria-label="Navigasi utama"', false);
     }

@@ -41,6 +41,8 @@
                 ],
             ];
         } elseif ($isTenant) {
+            // Navigasi pencari kos: lima tujuan utama, tanpa menu sewa yang
+            // membingungkan. Tagihan tetap ada di sidebar & Aksi Cepat.
             $items = [
                 [
                     'label' => 'Beranda',
@@ -55,6 +57,12 @@
                     'active' => request()->routeIs('tenant.kos.*'),
                 ],
                 [
+                    'label' => 'Favorit',
+                    'route' => 'tenant.favorites.index',
+                    'icon' => 'ri-heart-3',
+                    'active' => request()->routeIs('tenant.favorites.*'),
+                ],
+                [
                     'label' => 'Booking',
                     'route' => 'tenant.booking.index',
                     'icon' => 'ri-calendar-check',
@@ -66,26 +74,12 @@
                     ],
                 ],
                 [
-                    'label' => 'Owner',
+                    'label' => 'Pesan',
                     'route' => 'tenant.messages.index',
                     'icon' => 'ri-chat-3',
                     'active' => request()->routeIs('tenant.messages.*'),
                     'badge' => (int) ($sidebarData['unreadMessages'] ?? 0),
                     'badgeClass' => 'bg-orange-500',
-                ],
-                [
-                    'label' => 'Tagihan',
-                    'route' => 'tenant.tagihan.index',
-                    'icon' => 'ri-file-list-3',
-                    'active' => request()->routeIs('tenant.tagihan.*', 'tenant.pembayaran.*'),
-                    'badge' => (int) ($sidebarData['tagihanBelum'] ?? 0),
-                    'badgeClass' => 'bg-red-500',
-                ],
-                [
-                    'label' => 'Profil',
-                    'route' => 'profile.edit',
-                    'icon' => 'ri-user-3',
-                    'active' => request()->routeIs('profile.*', 'tenant.favorites.*', 'tenant.dispute.*', 'tenant.damage-reports.*', 'tenant.laporan.*'),
                 ],
             ];
         } elseif ($user->isTechnician()) {

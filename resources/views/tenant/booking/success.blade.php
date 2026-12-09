@@ -152,10 +152,16 @@
                     <i class="ri-calendar-check-line"></i> Lihat Booking
                 </a>
             @endif
-            <a href="{{ route('tenant.kos.show', $booking->kos) }}"
-               class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08] rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                <i class="ri-building-2-line"></i> Lihat Detail Kos
-            </a>
+            @if($booking->kos->isPublished())
+                <a href="{{ route('tenant.kos.show', $booking->kos) }}"
+                   class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08] rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                    <i class="ri-building-2-line"></i> Lihat Detail Kos
+                </a>
+            @else
+                <span class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold text-slate-400 border border-slate-200 dark:border-white/[0.08] rounded-xl dark:text-slate-500" title="Kos sedang tidak tayang di marketplace">
+                    <i class="ri-eye-off-line"></i> Kos Tidak Tayang
+                </span>
+            @endif
             <a href="{{ route('tenant.kos.index') }}"
                class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08] rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                 <i class="ri-search-line"></i> Kembali Cari Kos

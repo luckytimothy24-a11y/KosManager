@@ -118,6 +118,11 @@ class AppServiceProvider extends ServiceProvider
                 try {
                     if ($user->isSuperAdmin()) {
                         $badges['bookingPending'] = Booking::where('status', 'approved')->withoutActivePenghuni()->count();
+                        try {
+                            $badges['unreadAdminMessages'] = Message::whereNull('read_at')->count();
+                        } catch (\Throwable $e) {
+                            $badges['unreadAdminMessages'] = 0;
+                        }
                     } elseif ($user->isOwner()) {
                         $badges['bookingPending'] = Booking::where('status', 'approved')->withoutActivePenghuni()->whereHas('kos', fn ($q) => $q->where('owner_id', $user->id))->count();
                         try {

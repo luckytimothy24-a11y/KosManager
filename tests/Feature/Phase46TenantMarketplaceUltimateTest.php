@@ -229,6 +229,26 @@ class Phase46TenantMarketplaceUltimateTest extends TestCase
         $response->assertSee('Kembali Cari Kos');
     }
 
+    public function test_booking_success_hides_dead_kos_link_when_kos_unpublished(): void
+    {
+        $kos = Kos::factory()->create(['owner_id' => $this->owner->id, 'status' => 'active']);
+        $kamar = Kamar::factory()->create(['kos_id' => $kos->id]);
+        $booking = Booking::factory()->create([
+            'user_id' => $this->tenant->id,
+            'kos_id' => $kos->id,
+            'kamar_id' => $kamar->id,
+            'status' => 'pending',
+        ]);
+
+        $kos->update(['status' => 'inactive']);
+
+        $response = $this->actingAs($this->tenant)->get(route('tenant.booking.success', $booking));
+
+        $response->assertOk();
+        $response->assertSee('Kos Tidak Tayang');
+        $response->assertDontSee(route('tenant.kos.show', $kos), false);
+    }
+
     public function test_booking_store_redirects_to_payment_form(): void
     {
         $kos = Kos::factory()->create(['owner_id' => $this->owner->id, 'status' => 'active']);

@@ -58,7 +58,7 @@ class TenantInquiryTest extends TestCase
             'category' => 'kamar',
         ]);
 
-        $response->assertRedirect(route('tenant.inquiries.index'));
+        $response->assertRedirect(route('tenant.messages.index', ['kos' => $kos->id]));
         $this->assertDatabaseHas('messages', [
             'kos_id' => $kos->id,
             'owner_id' => $owner->id,
@@ -165,6 +165,10 @@ class TenantInquiryTest extends TestCase
 
         $this->actingAs($seeker)
             ->get(route('tenant.inquiries.show', $kos))
+            ->assertRedirect(route('tenant.messages.index', ['kos' => $kos->id]));
+
+        $this->actingAs($seeker)
+            ->get(route('tenant.messages.index', ['kos' => $kos->id]))
             ->assertOk()
             ->assertSee('Pertanyaan ke owner lama');
     }
@@ -188,7 +192,7 @@ class TenantInquiryTest extends TestCase
         // Balasan lanjutan lewat form "Tanya Owner" tetap ke owner percakapan.
         $this->actingAs($seeker)->post(route('tenant.kos.ask.store', $kos), [
             'message' => 'Lanjutan untuk owner lama',
-        ])->assertRedirect(route('tenant.inquiries.index'));
+        ])->assertRedirect(route('tenant.messages.index', ['kos' => $kos->id]));
 
         $this->assertDatabaseHas('messages', [
             'kos_id' => $kos->id,
@@ -251,7 +255,7 @@ class TenantInquiryTest extends TestCase
             'message' => 'Tanya B',
         ]);
 
-        $response = $this->actingAs($seekerA)->get(route('tenant.inquiries.index'));
+        $response = $this->actingAs($seekerA)->get(route('tenant.messages.index'));
         $response->assertOk();
         $response->assertSee('Tanya A rahasia');
         $response->assertDontSee('Tanya B');
@@ -294,14 +298,57 @@ class TenantInquiryTest extends TestCase
             'message' => 'Ada, silakan booking.',
         ]);
 
-        $response = $this->actingAs($seeker)->get(route('tenant.inquiries.show', $kos));
+        $response = $this->actingAs($seeker)->get(route('tenant.messages.index', ['kos' => $kos->id]));
         $response->assertOk();
         $response->assertSee('Ada kamar kosong?');
         $response->assertSee('Ada, silakan booking.');
 
         $this->actingAs($seeker)->post(route('tenant.kos.ask.store', $kos), [
             'message' => 'Oke, saya booking minggu depan.',
-        ])->assertRedirect(route('tenant.inquiries.index'));
+        ])->assertRedirect(route('tenant.messages.index', ['kos' => $kos->id]));
+    }
+
+    public function test_inquiry_thread_uses_premium_chat_polish_and_unread_divider(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        [$kos] = $this->makeKos($owner);
+        $seeker = User::factory()->create(['role' => 'pencari']);
+
+        Message::factory()->create([
+            'kos_id' => $kos->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $seeker->id,
+            'receiver_id' => $owner->id,
+            'category' => null,
+            'message' => 'Pertanyaan lama saya',
+            'read_at' => now(),
+        ]);
+        Message::factory()->create([
+            'kos_id' => $kos->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $owner->id,
+            'receiver_id' => $seeker->id,
+            'category' => null,
+            'message' => 'Balasan owner yang belum dibaca',
+            'read_at' => null,
+        ]);
+
+        $first = $this->actingAs($seeker)->get(route('tenant.messages.index', ['kos' => $kos->id]));
+
+        $first->assertOk();
+        $first->assertSee('Chat privat');
+        $first->assertSee('Balasan cepat');
+        $first->assertSee('Kamar masih tersedia?');
+        $first->assertSee('aria-label="Ke pesan terbaru"', false);
+        $first->assertSee('Pesan baru');
+        // Pesan sendiri yang sudah dibaca owner menampilkan status "dibaca".
+        $first->assertSee('dibaca');
+        $first->assertDontSee('terkirim');
+
+        // Setelah dibuka, pesan ditandai read dan pemisah tidak muncul lagi.
+        $second = $this->actingAs($seeker)->get(route('tenant.messages.index', ['kos' => $kos->id]));
+        $second->assertOk();
+        $second->assertDontSee('Pesan baru');
     }
 
     public function test_thread_is_isolated_per_seeker_and_kos(): void
@@ -335,20 +382,28 @@ class TenantInquiryTest extends TestCase
 
         // Thread kos A milik seeker A: panel hanya berisi pesan kos A,
         // milik seeker A (daftar kiri wajar memuat thread miliknya sendiri).
-        $response = $this->actingAs($seekerA)->get(route('tenant.inquiries.show', $kos));
+        $response = $this->actingAs($seekerA)->get(route('tenant.messages.index', ['kos' => $kos->id]));
         $response->assertOk();
         $response->assertSee('Rahasia A');
         $response->assertDontSee('Rahasia B');
 
         // Seeker B tidak bisa membuka thread kos milik A ... (ia punya thread sendiri di kos yang sama)
-        $responseB = $this->actingAs($seekerB)->get(route('tenant.inquiries.show', $kos));
+        $responseB = $this->actingAs($seekerB)->get(route('tenant.messages.index', ['kos' => $kos->id]));
         $responseB->assertOk();
         $responseB->assertSee('Rahasia B');
         $responseB->assertDontSee('Rahasia A');
 
-        // Tanpa pesan sama sekali → 404.
+        // Tanpa pesan sama sekali, tautan lama tetap masuk ke thread baru
+        // (pre-sales) dan tidak membocorkan pesan seeker lain.
         $loner = User::factory()->create(['role' => 'pencari']);
-        $this->actingAs($loner)->get(route('tenant.inquiries.show', $kos))->assertNotFound();
+        $this->actingAs($loner)->get(route('tenant.inquiries.show', $kos))
+            ->assertRedirect(route('tenant.messages.index', ['kos' => $kos->id]));
+
+        $lonerResponse = $this->actingAs($loner)->get(route('tenant.messages.index', ['kos' => $kos->id]));
+        $lonerResponse->assertOk();
+        $lonerResponse->assertSee('Mulai percakapan dengan');
+        $lonerResponse->assertDontSee('Rahasia A');
+        $lonerResponse->assertDontSee('Rahasia B');
     }
 
     public function test_chat_pages_render_shell_columns(): void
@@ -396,7 +451,7 @@ class TenantInquiryTest extends TestCase
         ]);
 
         // Bilah filter topik tampil di thread + label kategori tampil.
-        $response = $this->actingAs($seeker)->get(route('tenant.inquiries.show', $kos));
+        $response = $this->actingAs($seeker)->get(route('tenant.messages.index', ['kos' => $kos->id]));
         $response->assertOk();
         $response->assertSee('Filter topik');
         $response->assertSee('Kamar');
@@ -429,6 +484,105 @@ class TenantInquiryTest extends TestCase
         $this->actingAs($seeker)->get(route('tenant.kos.ask', $kos))->assertOk();
         $this->actingAs($seeker)->post(route('tenant.kos.ask.store', $kos), [
             'message' => 'Saya mau tanya dulu.',
-        ])->assertRedirect(route('tenant.inquiries.index'));
+        ])->assertRedirect(route('tenant.messages.index', ['kos' => $kos->id]));
+    }
+
+    public function test_inquiry_list_redirect_does_not_mark_threads_read(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        [$kos] = $this->makeKos($owner);
+        $seeker = User::factory()->create(['role' => 'pencari']);
+        $unread = Message::factory()->create([
+            'kos_id' => $kos->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $owner->id,
+            'receiver_id' => $seeker->id,
+            'message' => 'Balasan yang belum dibaca',
+            'read_at' => null,
+        ]);
+
+        // Halaman daftar lama hanya mengalihkan; tidak boleh mass mark-read.
+        $this->actingAs($seeker)->get(route('tenant.inquiries.index'))
+            ->assertRedirect(route('tenant.messages.index'));
+
+        $this->assertNull($unread->fresh()->read_at);
+    }
+
+    public function test_opening_one_thread_only_marks_that_thread_read(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        [$kosA] = $this->makeKos($owner);
+        $kosB = Kos::factory()->create(['owner_id' => $owner->id, 'status' => 'active']);
+        $seeker = User::factory()->create(['role' => 'pencari']);
+
+        $messageA = Message::factory()->create([
+            'kos_id' => $kosA->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $owner->id,
+            'receiver_id' => $seeker->id,
+            'message' => 'Balasan kos A',
+            'read_at' => null,
+        ]);
+        $messageB = Message::factory()->create([
+            'kos_id' => $kosB->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $owner->id,
+            'receiver_id' => $seeker->id,
+            'message' => 'Balasan kos B',
+            'read_at' => null,
+        ]);
+
+        $this->actingAs($seeker)
+            ->get(route('tenant.messages.index', ['kos' => $kosA->id]))
+            ->assertOk();
+
+        $this->assertNotNull($messageA->fresh()->read_at);
+        $this->assertNull($messageB->fresh()->read_at);
+    }
+
+    public function test_ask_store_enters_unified_thread_with_clear_status(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        [$kos] = $this->makeKos($owner);
+        $seeker = User::factory()->create(['role' => 'pencari']);
+
+        $this->actingAs($seeker)->post(route('tenant.kos.ask.store', $kos), [
+            'message' => 'Apakah ada kamar kosong?',
+            'category' => 'kamar',
+        ])->assertRedirect(route('tenant.messages.index', ['kos' => $kos->id]))
+            ->assertSessionHas('chat_status', 'sent');
+
+        $this->actingAs($seeker)
+            ->get(route('tenant.messages.index', ['kos' => $kos->id]))
+            ->assertOk()
+            ->assertSee('Pesan terkirim')
+            ->assertSee('Balasan owner akan muncul di thread ini')
+            ->assertSee('Apakah ada kamar kosong?');
+    }
+
+    public function test_edit_inquiry_redirects_to_unified_thread(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+        [$kos] = $this->makeKos($owner);
+        $seeker = User::factory()->create(['role' => 'pencari']);
+        $message = Message::factory()->create([
+            'kos_id' => $kos->id,
+            'owner_id' => $owner->id,
+            'sender_id' => $seeker->id,
+            'receiver_id' => $owner->id,
+            'message' => 'Pertanyaan lama',
+            'read_at' => null,
+        ]);
+
+        $this->actingAs($seeker)->put(route('tenant.inquiries.update', $message), [
+            'message' => 'Pertanyaan yang sudah diperbaiki',
+        ])->assertRedirect(route('tenant.messages.index', ['kos' => $kos->id]))
+            ->assertSessionHas('chat_status', 'updated');
+
+        $this->actingAs($seeker)
+            ->get(route('tenant.messages.index', ['kos' => $kos->id]))
+            ->assertOk()
+            ->assertSee('Pertanyaan diperbarui')
+            ->assertSee('Pertanyaan yang sudah diperbaiki');
     }
 }

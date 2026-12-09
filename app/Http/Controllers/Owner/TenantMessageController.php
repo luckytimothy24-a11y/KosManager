@@ -26,115 +26,87 @@ class TenantMessageController extends Controller
             ->with(['kos.owner', 'kamar'])
             ->get();
 
-        $messagedKosIds = Message::whereNotNull('owner_id')
-            ->where(function ($q) use ($user) {
-                $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id);
-            })->pluck('kos_id')->unique()->filter();
+        $threads = $this->threadSummaries($user, $penghunis);
 
-        $kosIds = $penghunis->pluck('kos_id')->merge($messagedKosIds)->unique()->filter()->values();
-
-        $threads = collect();
         $kos = null;
         $owner = null;
         $messages = collect();
         $penghuni = null;
+        $firstUnreadId = null;
 
-        if ($kosIds->isNotEmpty()) {
-            $kosList = Kos::with('owner')->whereIn('id', $kosIds)->get()->keyBy('id');
+        $requestedKosId = (int) $request->query('kos');
+        $activeThread = $requestedKosId
+            ? $threads->firstWhere('kos_id', $requestedKosId)
+            : null;
 
-            $messagesByKos = Message::with(['sender', 'owner'])
-                ->whereIn('kos_id', $kosIds)
-                ->whereNotNull('owner_id')
-                ->where(function ($q) use ($user) {
-                    $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id);
-                })
-                ->orderBy('id')
-                ->get()
-                ->groupBy('kos_id');
+        // Kos yang belum punya riwayat tetap bisa dibuka sebagai thread baru
+        // (pre-sales) tanpa harus menjadi penghuni aktif. Ini juga menjaga
+        // tautan lama /tenant/inquiries/{kos} tetap masuk ke thread yang sama.
+        if (! $activeThread && $requestedKosId) {
+            $preKos = Kos::with('owner')->whereKey($requestedKosId)->first();
 
-            foreach ($kosIds as $kosId) {
-                $kosItem = $kosList->get($kosId);
-                if (! $kosItem) {
-                    continue;
-                }
+            if ($preKos && $preKos->isPublished() && $preKos->owner && $preKos->owner->isOwner()
+                && (int) $preKos->owner->id !== (int) $user->id) {
+                $activeThread = [
+                    'kos' => $preKos,
+                    'owner' => $preKos->owner,
+                    'kos_id' => (int) $preKos->id,
+                    'last_message' => null,
+                    'last_at' => null,
+                    'last_sender_id' => null,
+                    'unread' => 0,
+                    'is_active_stay' => false,
+                ];
 
-                $group = ($messagesByKos->get($kosId) ?? collect())
-                    ->filter(fn (Message $m) => $this->involvesUserAndOwner($m, $user->id, (int) ($m->owner_id ?? 0)));
-
-                // Owner percakapan berasal dari kolom messages.owner_id.
-                // Fallback ke pemilik kos hanya untuk hunian aktif tanpa pesan.
-                $threadOwner = $group->last()?->owner ?? $kosItem->owner;
-
-                if (! $threadOwner) {
-                    continue;
-                }
-
-                $isActiveStay = $penghunis->contains('kos_id', $kosItem->id);
-                if ($group->isEmpty() && ! $isActiveStay) {
-                    continue;
-                }
-
-                $latest = $group->last();
-
-                $threads->push([
-                    'kos' => $kosItem,
-                    'owner' => $threadOwner,
-                    'kos_id' => (int) $kosItem->id,
-                    'last_message' => $latest?->message,
-                    'last_at' => $latest?->created_at,
-                    'unread' => $group->filter(fn (Message $m) => (int) $m->receiver_id === (int) $user->id && $m->read_at === null)->count(),
-                    'is_active_stay' => $isActiveStay,
-                ]);
-            }
-
-            $threads = $threads->sortBy([
-                fn (array $a, array $b) => ((int) $b['is_active_stay'] <=> (int) $a['is_active_stay']),
-                fn (array $a, array $b) => optional($b['last_at'])->timestamp <=> optional($a['last_at'])->timestamp,
-            ])->values();
-
-            $requestedKosId = $request->query('kos');
-            $activeThread = null;
-
-            if ($requestedKosId) {
-                $activeThread = $threads->firstWhere('kos_id', (int) $requestedKosId);
-            }
-
-            if (! $activeThread) {
-                $activeThread = $threads->firstWhere('is_active_stay', true) ?? $threads->first();
-            }
-
-            if ($activeThread) {
-                $kos = $activeThread['kos'];
-                $owner = $activeThread['owner'];
-                $penghuni = $penghunis->firstWhere('kos_id', $kos->id);
-
-                $messages = ($messagesByKos->get($kos->id) ?? collect())
-                    ->filter(fn (Message $m) => $this->involvesUserAndOwner($m, $user->id, (int) $owner->id))
-                    ->sortBy('id')
+                // Tampilkan thread baru di daftar kiri agar konteksnya jelas.
+                $threads = collect([$activeThread])
+                    ->merge($threads)
+                    ->unique('kos_id')
                     ->values();
-
-                Message::where('receiver_id', $user->id)
-                    ->forKos((int) $kos->id)
-                    ->forOwner((int) $owner->id)
-                    ->whereNull('read_at')
-                    ->update(['read_at' => now()]);
             }
         }
 
-        $requestedKosId = $request->query('kos');
-        if (! $kos && $requestedKosId) {
-            $preKos = Kos::with('owner')->whereKey($requestedKosId)->first();
-            if ($preKos && $preKos->isPublished() && $preKos->owner && $preKos->owner->isOwner() && (int) $preKos->owner->id !== (int) $user->id) {
-                $kos = $preKos;
-                $owner = $preKos->owner;
-                $penghuni = $penghunis->firstWhere('kos_id', $kos->id);
-                $messages = Message::with('sender')
-                    ->forKos((int) $kos->id)
-                    ->forOwner((int) $owner->id)
-                    ->between((int) $user->id, (int) $owner->id)
-                    ->orderBy('id')
-                    ->get();
-            }
+        if (! $activeThread) {
+            $activeThread = $threads->firstWhere('is_active_stay', true) ?? $threads->first();
+        }
+
+        if ($activeThread) {
+            $kos = $activeThread['kos'];
+            $owner = $activeThread['owner'];
+            $penghuni = $penghunis->firstWhere('kos_id', $kos->id);
+
+            $messages = Message::with('sender')
+                ->forKos((int) $kos->id)
+                ->forOwner((int) $owner->id)
+                ->between((int) $user->id, (int) $owner->id)
+                ->orderBy('id')
+                ->get();
+
+            // Simpan id pesan masuk pertama yang belum dibaca sebelum
+            // ditandai read, agar view bisa menampilkan pemisah "Pesan baru".
+            $firstUnreadId = Message::forKos((int) $kos->id)
+                ->forOwner((int) $owner->id)
+                ->between((int) $user->id, (int) $owner->id)
+                ->unread((int) $user->id)
+                ->min('id');
+            $firstUnreadId = $firstUnreadId ? (int) $firstUnreadId : null;
+
+            // Hanya thread yang benar-benar dibuka yang ditandai read.
+            Message::forKos((int) $kos->id)
+                ->forOwner((int) $owner->id)
+                ->between((int) $user->id, (int) $owner->id)
+                ->unread((int) $user->id)
+                ->update(['read_at' => now()]);
+
+            // Thread yang baru dibuka tidak lagi menampilkan badge unread
+            // di daftar samping pada render yang sama.
+            $threads = $threads->map(function (array $thread) use ($kos) {
+                if ((int) $thread['kos_id'] === (int) $kos->id) {
+                    $thread['unread'] = 0;
+                }
+
+                return $thread;
+            });
         }
 
         $preSalesKos = collect();
@@ -142,14 +114,108 @@ class TenantMessageController extends Controller
             $preSalesKos = Kos::with('owner')->published()->whereHas('owner', fn ($q) => $q->where('role', 'owner'))->where('owner_id', '!=', $user->id)->latest()->take(6)->get();
         }
 
-        return view('tenant.messages.index', [
-            'penghuni' => $penghuni,
-            'kos' => $kos,
-            'owner' => $owner,
-            'messages' => $messages,
-            'threads' => $threads,
-            'preSalesKos' => $preSalesKos,
-        ]);
+        $editableIds = collect();
+        $threadCategories = collect();
+
+        if ($kos && $owner) {
+            // Pertanyaan sendiri masih bisa diubah selama owner belum membalas
+            // sesudahnya pada thread kos yang sama.
+            $ownerReplyIds = Message::forKos((int) $kos->id)
+                ->forOwner((int) $owner->id)
+                ->where('sender_id', (int) $owner->id)
+                ->pluck('id');
+
+            $editableIds = $messages
+                ->filter(fn (Message $message) => (int) $message->sender_id === (int) $user->id
+                    && ! $ownerReplyIds->contains(fn ($id) => $id > $message->id))
+                ->map(fn (Message $message) => (int) $message->id)
+                ->values();
+
+            $threadCategories = $messages->pluck('category')->filter()->unique()->values();
+        }
+
+        return view('tenant.messages.index', compact(
+            'penghuni',
+            'kos',
+            'owner',
+            'messages',
+            'threads',
+            'preSalesKos',
+            'firstUnreadId',
+            'editableIds',
+            'threadCategories',
+        ));
+    }
+
+    /**
+     * Ringkasan thread per kos untuk kolom daftar chat tenant.
+     */
+    private function threadSummaries(User $user, $penghunis)
+    {
+        $messagedKosIds = Message::whereNotNull('owner_id')
+            ->where(function ($q) use ($user) {
+                $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id);
+            })->pluck('kos_id')->unique()->filter();
+
+        $kosIds = $penghunis->pluck('kos_id')->merge($messagedKosIds)->unique()->filter()->values();
+
+        if ($kosIds->isEmpty()) {
+            return collect();
+        }
+
+        $kosList = Kos::with('owner')->whereIn('id', $kosIds)->get()->keyBy('id');
+
+        $messagesByKos = Message::with('owner')
+            ->whereIn('kos_id', $kosIds)
+            ->whereNotNull('owner_id')
+            ->where(function ($q) use ($user) {
+                $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id);
+            })
+            ->orderBy('id')
+            ->get()
+            ->groupBy('kos_id');
+
+        return $kosIds
+            ->map(function ($kosId) use ($kosList, $messagesByKos, $penghunis, $user) {
+                $kosItem = $kosList->get($kosId);
+                if (! $kosItem) {
+                    return null;
+                }
+
+                $group = ($messagesByKos->get($kosId) ?? collect())
+                    ->filter(fn (Message $message) => $this->involvesUserAndOwner($message, (int) $user->id, (int) ($message->owner_id ?? 0)));
+
+                // Owner percakapan berasal dari kolom messages.owner_id.
+                // Fallback ke pemilik kos hanya untuk hunian aktif tanpa pesan.
+                $threadOwner = $group->last()?->owner ?? $kosItem->owner;
+                if (! $threadOwner) {
+                    return null;
+                }
+
+                $isActiveStay = $penghunis->contains('kos_id', $kosItem->id);
+                if ($group->isEmpty() && ! $isActiveStay) {
+                    return null;
+                }
+
+                $latest = $group->last();
+
+                return [
+                    'kos' => $kosItem,
+                    'owner' => $threadOwner,
+                    'kos_id' => (int) $kosItem->id,
+                    'last_message' => $latest?->message,
+                    'last_at' => $latest?->created_at,
+                    'last_sender_id' => $latest?->sender_id,
+                    'unread' => $group->filter(fn (Message $message) => (int) $message->receiver_id === (int) $user->id && $message->read_at === null)->count(),
+                    'is_active_stay' => $isActiveStay,
+                ];
+            })
+            ->filter()
+            ->sortBy([
+                fn (array $a, array $b) => ((int) $b['is_active_stay'] <=> (int) $a['is_active_stay']),
+                fn (array $a, array $b) => optional($b['last_at'])->timestamp <=> optional($a['last_at'])->timestamp,
+            ])
+            ->values();
     }
 
     /**
@@ -199,133 +265,111 @@ class TenantMessageController extends Controller
             route('owner.messages.show', ['tenant' => $user, 'kos' => $kos->id])
         );
 
-        return redirect()->route('tenant.inquiries.index')
-            ->with('success', 'Pertanyaan berhasil dikirim. Owner akan menanggapi melalui pesan.');
+        return redirect()->route('tenant.messages.index', ['kos' => $kos->id])
+            ->with('success', 'Balasan owner akan muncul di thread ini. Kamu akan mendapat notifikasi saat owner membalas.')
+            ->with('chat_status', 'sent');
     }
 
     /**
-     * Riwayat pertanyaan saya: thread per kos terhadap owner kos tersebut.
+     * Tautan lama "Pertanyaan Saya" dipertahankan sebagai alias ke inbox chat
+     * utama. Daftar ini TIDAK menandai pesan read — read hanya terjadi saat
+     * thread yang benar-benar dibuka.
      */
-    public function inquiries()
+    public function inquiries(Request $request)
     {
-        $user = auth()->user();
-
-        $threads = Message::with(['kos', 'owner'])
-            ->whereNotNull('owner_id')
-            ->where(function ($q) use ($user) {
-                $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id);
-            })
-            ->latest()
-            ->latest('id')
-            ->get()
-            ->groupBy('kos_id')
-            ->map(function ($group) use ($user) {
-                $latest = $group->first();
-                $kos = $latest->kos;
-                $otherId = (int) $latest->sender_id === (int) $user->id
-                    ? (int) $latest->receiver_id
-                    : (int) $latest->sender_id;
-
-                return [
-                    'kos' => $kos,
-                    'owner' => $latest->owner ?? $kos?->owner,
-                    'other_id' => $otherId,
-                    'last_message' => $latest->message,
-                    'last_at' => $latest->created_at,
-                    'unread' => $group->filter(fn ($m) => (int) $m->receiver_id === (int) $user->id && $m->read_at === null)->count(),
-                ];
-            })
-            ->filter(fn ($t) => $t['kos'] !== null)
-            ->sortByDesc('last_at')
-            ->values();
-
-        $kosIds = $threads->map(fn ($t) => (int) $t['kos']->id)->all();
-        if (! empty($kosIds)) {
-            Message::whereIn('kos_id', $kosIds)
-                ->whereNotNull('owner_id')
-                ->unread((int) $user->id)
-                ->update(['read_at' => now()]);
-        }
-
-        return view('tenant.inquiries.index', compact('threads'));
+        return redirect()->route('tenant.messages.index', array_filter([
+            'kos' => $request->query('kos'),
+        ]));
     }
 
     /**
-     * Thread satu kos: riwayat tanya-jawab pencari kos dengan owner kos
-     * tersebut + form balasan lanjutan (reuse askStore).
+     * Tautan lama thread pertanyaan diarahkan ke thread chat utama.
      */
     public function inquiryShow(Kos $kos)
     {
-        $user = auth()->user();
-
         abort_unless($kos->isPublished(), 404);
 
-        // Owner thread diambil dari pesan terakhir (messages.owner_id) agar
-        // percakapan lama tetap terbuka meski kepemilikan kos sudah berpindah.
-        $owner = $this->conversationOwner($kos, (int) $user->id);
-
+        $owner = $this->conversationOwner($kos, (int) auth()->id());
         abort_unless($owner && $owner->isOwner(), 403, 'Owner kos tidak ditemukan.');
 
-        $messages = Message::with('sender')
-            ->forKos((int) $kos->id)
-            ->forOwner((int) $owner->id)
-            ->between((int) $user->id, (int) $owner->id)
-            ->latest()
-            ->latest('id')
-            ->get()
-            ->reverse()
-            ->values();
-
-        abort_unless($messages->isNotEmpty(), 404);
-
-        Message::forKos((int) $kos->id)
-            ->forOwner((int) $owner->id)
-            ->between((int) $user->id, (int) $owner->id)
-            ->unread((int) $user->id)
-            ->update(['read_at' => now()]);
-
-        $ownerReplyIds = Message::forKos((int) $kos->id)
-            ->forOwner((int) $owner->id)
-            ->where('sender_id', (int) $owner->id)
-            ->pluck('id');
-        $editableIds = $messages
-            ->filter(fn ($m) => (int) $m->sender_id === (int) $user->id
-                && ! $ownerReplyIds->contains(fn ($id) => $id > $m->id))
-            ->map(fn ($m) => $m->id)
-            ->all();
-
-        $threads = Message::with(['kos', 'owner'])
-            ->whereNotNull('owner_id')
-            ->where(function ($q) use ($user) {
-                $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id);
-            })
-            ->latest()
-            ->latest('id')
-            ->get()
-            ->groupBy('kos_id')
-            ->map(function ($group) use ($user) {
-                $latest = $group->first();
-                $kosItem = $latest->kos;
-
-                return [
-                    'kos' => $kosItem,
-                    'owner' => $latest->owner ?? $kosItem?->owner,
-                    'last_message' => $latest->message,
-                    'last_at' => $latest->created_at,
-                    'unread' => $group->filter(fn ($m) => (int) $m->receiver_id === (int) $user->id && $m->read_at === null)->count(),
-                ];
-            })
-            ->filter(fn ($t) => $t['kos'] !== null)
-            ->sortByDesc('last_at')
-            ->values();
-
-        return view('tenant.inquiries.show', compact('kos', 'owner', 'messages', 'threads', 'editableIds'));
+        return redirect()->route('tenant.messages.index', ['kos' => $kos->id]);
     }
 
     /**
      * Ringkasan thread untuk polling — per kos aktif (query ?kos=).
      */
     public function latest(Request $request)
+    {
+        [$user, $kos, $owner] = $this->resolvePollThread($request);
+
+        $since = (int) request()->input('since', 0);
+        $base = Message::forKos((int) $kos->id)
+            ->forOwner((int) $owner->id)
+            ->between((int) $user->id, (int) $owner->id);
+
+        return response()->json([
+            'data' => [
+                'latest_id' => (int) (clone $base)->orderByDesc('id')->value('id'),
+                'new_count' => (clone $base)->where('id', '>', $since)->where('sender_id', (int) $owner->id)->count(),
+                'unread' => (clone $base)->unread((int) $user->id)->count(),
+            ],
+        ]);
+    }
+
+    /**
+     * Feed pesan baru untuk append tanpa reload halaman.
+     * Hanya pesan pada thread aktif yang diotorisasi.
+     */
+    public function feed(Request $request)
+    {
+        [$user, $kos, $owner] = $this->resolvePollThread($request);
+
+        $since = (int) $request->input('since', 0);
+        $base = Message::forKos((int) $kos->id)
+            ->forOwner((int) $owner->id)
+            ->between((int) $user->id, (int) $owner->id);
+
+        $lastBefore = (clone $base)
+            ->where('id', '<=', $since)
+            ->latest('id')
+            ->first();
+
+        $newMessages = (clone $base)
+            ->where('id', '>', $since)
+            ->with('sender')
+            ->orderBy('id')
+            ->get();
+
+        // Saat pesan baru ditampilkan, pesan masuk dianggap sudah dibaca.
+        (clone $base)
+            ->where('id', '>', $since)
+            ->unread((int) $user->id)
+            ->update(['read_at' => now()]);
+
+        $html = $newMessages->isEmpty()
+            ? ''
+            : view('tenant.messages.partials.messages', [
+                'messages' => $newMessages,
+                'firstUnreadId' => null,
+                'lastDate' => $lastBefore?->created_at?->toDateString(),
+                'previous' => $lastBefore,
+            ])->render();
+
+        return response()->json([
+            'data' => [
+                'html' => $html,
+                'latest_id' => (int) (clone $base)->orderByDesc('id')->value('id'),
+                'new_count' => $newMessages->where('sender_id', (int) $owner->id)->count(),
+            ],
+        ]);
+    }
+
+    /**
+     * Resolusi thread polling yang sama untuk latest & feed.
+     *
+     * @return array{0: User, 1: Kos, 2: User}
+     */
+    private function resolvePollThread(Request $request): array
     {
         $user = $request->user();
         $kosId = $request->query('kos');
@@ -355,18 +399,7 @@ class TenantMessageController extends Controller
             abort_unless($owner && $owner->isOwner(), 403);
         }
 
-        $since = (int) request()->input('since', 0);
-        $base = Message::forKos((int) $kos->id)
-            ->forOwner((int) $owner->id)
-            ->between((int) $user->id, (int) $owner->id);
-
-        return response()->json([
-            'data' => [
-                'latest_id' => (int) (clone $base)->orderByDesc('id')->value('id'),
-                'new_count' => (clone $base)->where('id', '>', $since)->where('sender_id', (int) $owner->id)->count(),
-                'unread' => (clone $base)->unread((int) $user->id)->count(),
-            ],
-        ]);
+        return [$user, $kos, $owner];
     }
 
     /**
@@ -395,8 +428,9 @@ class TenantMessageController extends Controller
             'category' => $validated['category'] ?? $message->category,
         ]);
 
-        return redirect()->route('tenant.inquiries.show', $message->kos_id)
-            ->with('success', 'Pertanyaan berhasil diubah.');
+        return redirect()->route('tenant.messages.index', ['kos' => $message->kos_id])
+            ->with('success', 'Pertanyaan berhasil diubah.')
+            ->with('chat_status', 'updated');
     }
 
     public function store(StoreMessageRequest $request)
@@ -443,7 +477,8 @@ class TenantMessageController extends Controller
         );
 
         return redirect()->route('tenant.messages.index', ['kos' => $kos->id])
-            ->with('success', 'Pesan berhasil dikirim. Owner akan menanggapi melalui halaman chat.');
+            ->with('success', 'Balasan owner akan muncul di thread ini. Kamu akan mendapat notifikasi saat owner membalas.')
+            ->with('chat_status', 'sent');
     }
 
     /**

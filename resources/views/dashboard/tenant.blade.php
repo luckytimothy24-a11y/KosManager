@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="max-w-3xl mx-auto space-y-8 pb-6">
+    <div class="mx-auto max-w-6xl space-y-7 pb-6">
         <x-alert />
 
         {{-- ============================================================
@@ -29,7 +29,7 @@
                         </span>
                     @endif
                 @else
-                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-500">Temukan tempat tinggal yang cocok untukmu.</p>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Mau cari kos di mana hari ini? Temukan tempat tinggal yang paling cocok untukmu.</p>
                 @endif
             </div>
             <a href="{{ route('notifications.index') }}"
@@ -42,31 +42,216 @@
             </a>
         </header>
 
-<x-ads-carousel :ads="$partnerAds ?? collect()" heading="Promo & Partner Pilihan" description="Temukan penawaran menarik untuk menemani kebutuhan harianmu." />
+        {{-- ============================================================
+             HERO PENCARI KOS — fokus menemukan kos, bukan operasional
+             ============================================================ --}}
+        @if(!$penghuni)
+            <section aria-label="Mulai cari kos"
+                     class="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary-600 via-primary-600 to-orange-600 p-6 text-white shadow-xl shadow-primary-500/25 sm:p-8">
+                <div class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/15 blur-2xl"></div>
+                <div class="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-amber-300/20 blur-3xl"></div>
+                <div class="pointer-events-none absolute inset-0 opacity-[0.08]"
+                     style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 22px 22px;"></div>
 
+                <div class="relative grid items-center gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] backdrop-blur">
+                            <i class="ri-compass-3-line text-xs"></i> Pencari Kos
+                        </span>
+                        <h2 class="mt-3 max-w-xl text-2xl font-black leading-tight tracking-tight sm:text-[1.75rem]">
+                            Temukan kos yang pas, tanpa ribet.
+                        </h2>
+                        <p class="mt-2 max-w-lg text-sm leading-relaxed text-white/85">
+                            Cari berdasarkan nama, lokasi, atau fasilitas. Bandingkan harga dan kamar,
+                            lalu booking atau tanya owner langsung dari halaman kos.
+                        </p>
 
-{{-- Promosi kos OWNER ber-placement homepage (is_homepage, kos_id TIDAK NULL) --}}
-@if(($kosPromosHome ?? collect())->isNotEmpty())
-<section aria-label="Promosi kos di beranda" class="space-y-4">
-    <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
-                <i class="ri-star-fill text-[11px]"></i> Promosi Kos
-            </span>
-            <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                  aria-label="Konten iklan berbayar">
-                <i class="ri-megaphone-line text-[10px]" aria-hidden="true"></i> Sponsor
-            </span>
-        </div>
-        <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
-    </div>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        @foreach($kosPromosHome as $promo)
-            @include('tenant.partials.promoted-kos', ['campaign' => $promo, 'placement' => 'homepage'])
-        @endforeach
-    </div>
-</section>
-@endif
+                        <form method="GET" action="{{ route('tenant.kos.index') }}" class="mt-5 rounded-2xl bg-white/95 p-2 shadow-xl shadow-primary-950/10 backdrop-blur dark:bg-surface-elevated/95"
+                              role="search" aria-label="Cari kos dari beranda">
+                            <div class="flex flex-col gap-2">
+                                <div class="relative">
+                                    <i class="ri-search-line pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                    <label for="hero-search-kos" class="sr-only">Cari nama kos, lokasi, atau fasilitas</label>
+                                    <input type="text" name="q" id="hero-search-kos" value="{{ request('q') }}"
+                                           placeholder="Nama kos, lokasi, atau fasilitas..."
+                                           autocomplete="off"
+                                           class="h-12 w-full rounded-xl border-0 bg-slate-50 pl-10 pr-3 text-sm font-medium text-slate-900 placeholder-slate-400 outline-none transition focus:bg-white focus:ring-2 focus:ring-primary-500/30 dark:bg-white/[0.06] dark:text-slate-50 dark:focus:bg-white/[0.08]">
+                                </div>
+                                <div class="flex items-stretch gap-2">
+                                    <div class="relative min-w-0 flex-1">
+                                        <i class="ri-map-pin-2-line pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                        <label for="hero-search-loc" class="sr-only">Lokasi kos</label>
+                                        <input type="text" name="loc" id="hero-search-loc" value="{{ request('loc') }}"
+                                               placeholder="Lokasi" list="hero-loc-suggestions" autocomplete="off"
+                                               class="h-12 w-full rounded-xl border-0 bg-slate-50 pl-10 pr-3 text-sm font-medium text-slate-900 placeholder-slate-400 outline-none transition focus:bg-white focus:ring-2 focus:ring-primary-500/30 dark:bg-white/[0.06] dark:text-slate-50 dark:focus:bg-white/[0.08]">
+                                        <datalist id="hero-loc-suggestions">
+                                            @foreach($locations ?? collect() as $l)
+                                                <option value="{{ $l->address }}">{{ $l->kos_count }} kos</option>
+                                            @endforeach
+                                        </datalist>
+                                    </div>
+                                    <button type="submit"
+                                            class="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 px-5 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:from-primary-600 hover:to-primary-700 active:scale-[0.98] sm:px-6">
+                                        <i class="ri-search-line"></i> Cari Kos
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div class="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                            <span class="text-white/70">Atau cari cepat:</span>
+                            <a href="{{ route('tenant.kos.index') }}"
+                               class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-white/90 backdrop-blur transition hover:bg-white/20">
+                                <i class="ri-building-2-line"></i> Semua Kos
+                            </a>
+                            <a href="{{ route('tenant.kos.index', ['tersedia_only' => 1]) }}"
+                               class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-white/90 backdrop-blur transition hover:bg-white/20">
+                                <i class="ri-door-open-line"></i> Tersedia
+                            </a>
+                            <a href="{{ route('tenant.kos.index', ['sort' => 'harga_terendah']) }}"
+                               class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-white/90 backdrop-blur transition hover:bg-white/20">
+                                <i class="ri-money-dollar-circle-line"></i> Harga Terjangkau
+                            </a>
+                            <a href="{{ route('tenant.favorites.index') }}"
+                               class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-white/90 backdrop-blur transition hover:bg-white/20">
+                                <i class="ri-heart-3-line"></i> Favorit
+                                @if((int) ($favoriteCount ?? 0) > 0)
+                                    <span class="rounded-full bg-white/20 px-1.5 text-[10px] font-black">{{ $favoriteCount }}</span>
+                                @endif
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="hidden lg:block">
+                        <div class="rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-md">
+                            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">Alur pencari kos</p>
+                            <ol class="mt-4 space-y-4">
+                                @foreach([
+                                    ['icon' => 'ri-search-eye-line', 'title' => 'Cari & bandingkan', 'desc' => 'Filter lokasi, harga, dan fasilitas yang paling penting.'],
+                                    ['icon' => 'ri-building-2-line', 'title' => 'Cek detail kos', 'desc' => 'Lihat foto, kamar tersedia, harga, dan aturan kos.'],
+                                    ['icon' => 'ri-send-plane-2-line', 'title' => 'Booking atau tanya', 'desc' => 'Ajukan booking atau chat owner sebelum memutuskan.'],
+                                ] as $step)
+                                    <li class="flex gap-3">
+                                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/15 text-base text-white">
+                                            <i class="{{ $step['icon'] }}"></i>
+                                        </span>
+                                        <span class="min-w-0">
+                                            <span class="block text-sm font-bold leading-tight">{{ $step['title'] }}</span>
+                                            <span class="mt-0.5 block text-[11px] leading-relaxed text-white/70">{{ $step['desc'] }}</span>
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ol>
+                            <div class="mt-5 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-semibold text-white/80">
+                                <i class="ri-shield-check-line text-base text-emerald-300"></i>
+                                Data kamar dan harga berasal langsung dari pemilik kos.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        @else
+            {{-- Pencari yang sudah punya kos: tetap beri jalan cepat cari kos lain --}}
+            <section aria-label="Cari kos lain" class="flex flex-col gap-3 rounded-2xl border border-primary-100 bg-gradient-to-r from-orange-50/80 via-white to-white p-4 shadow-sm dark:border-primary-500/20 dark:from-primary-500/[0.06] dark:via-surface-elevated dark:to-surface-elevated sm:flex-row sm:items-center">
+                <div class="flex items-center gap-3">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 text-white shadow-sm shadow-primary-500/25">
+                        <i class="ri-search-eye-line text-lg"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-slate-900 dark:text-slate-50">Lagi cari kos lain?</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Bandingkan kos lain tanpa mengganggu hunianmu saat ini.</p>
+                    </div>
+                </div>
+                <form method="GET" action="{{ route('tenant.kos.index') }}" class="flex flex-1 gap-2 sm:justify-end" role="search">
+                    <div class="relative min-w-0 flex-1 sm:max-w-xs">
+                        <i class="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <label for="tenant-quick-search" class="sr-only">Cari kos lain</label>
+                        <input type="text" name="q" id="tenant-quick-search" placeholder="Cari kos atau lokasi..."
+                               class="h-11 w-full rounded-xl border border-slate-200/80 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-primary-300 focus:ring-4 focus:ring-primary-500/10 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-50">
+                    </div>
+                    <button type="submit" class="btn-primary h-11 shrink-0 px-4 text-xs">
+                        Cari
+                    </button>
+                </form>
+            </section>
+        @endif
+
+        @if(!$penghuni)
+            {{-- Aksi Cepat pencari kos — hanya yang relevan sebelum punya kamar --}}
+            <section aria-label="Aksi cepat" class="space-y-3">
+                <div class="flex items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-black tracking-tight text-slate-900 dark:text-white">Aksi Cepat</h2>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Lanjutkan pencarian atau cek aktivitasmu.</p>
+                    </div>
+                    <a href="{{ route('tenant.kos.index') }}" class="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary-500 transition hover:text-primary-600">
+                        Cari Kos <i class="ri-arrow-right-s-line"></i>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <a href="{{ route('tenant.favorites.index') }}"
+                       class="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-white p-4 text-center shadow-sm transition hover:border-rose-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-rose-500/30"
+                       aria-label="Favorit saya">
+                        <span class="relative grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-xl text-rose-500 dark:bg-rose-500/10 dark:text-rose-400">
+                            <i class="ri-heart-3-line"></i>
+                            @if((int) ($favoriteCount ?? 0) > 0)
+                                <span class="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-rose-500 px-1 text-[10px] font-black leading-[18px] text-white">{{ $favoriteCount > 99 ? '99+' : $favoriteCount }}</span>
+                            @endif
+                        </span>
+                        <span class="w-full">
+                            <span class="block text-sm font-bold leading-tight text-slate-900 dark:text-white">Favorit</span>
+                            <span class="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{{ (int) ($favoriteCount ?? 0) > 0 ? 'Kos yang kamu simpan' : 'Belum ada simpanan' }}</span>
+                        </span>
+                    </a>
+
+                    <a href="{{ route('tenant.booking.index') }}"
+                       class="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-white p-4 text-center shadow-sm transition hover:border-primary-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary-500/30"
+                       aria-label="Booking saya">
+                        <span class="relative grid h-11 w-11 place-items-center rounded-xl bg-primary-50 text-xl text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">
+                            <i class="ri-calendar-check-line"></i>
+                            @if((int) ($sidebarBadges['activeBooking'] ?? 0) > 0)
+                                <span class="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-primary-500 px-1 text-[10px] font-black leading-[18px] text-white">{{ min(99, (int) $sidebarBadges['activeBooking']) }}</span>
+                            @endif
+                        </span>
+                        <span class="w-full">
+                            <span class="block text-sm font-bold leading-tight text-slate-900 dark:text-white">Booking Saya</span>
+                            <span class="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{{ (int) ($sidebarBadges['activeBooking'] ?? 0) > 0 ? 'Booking aktif berjalan' : 'Belum ada booking' }}</span>
+                        </span>
+                    </a>
+
+                    <a href="{{ route('tenant.messages.index') }}"
+                       class="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-white p-4 text-center shadow-sm transition hover:border-orange-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-500/30"
+                       aria-label="Pesan">
+                        <span class="relative grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-xl text-orange-500 dark:bg-orange-500/10 dark:text-orange-400">
+                            <i class="ri-chat-3-line"></i>
+                            @if((int) ($sidebarBadges['unreadMessages'] ?? 0) > 0)
+                                <span class="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-orange-500 px-1 text-[10px] font-black leading-[18px] text-white">{{ min(99, (int) $sidebarBadges['unreadMessages']) }}</span>
+                            @endif
+                        </span>
+                        <span class="w-full">
+                            <span class="block text-sm font-bold leading-tight text-slate-900 dark:text-white">Pesan</span>
+                            <span class="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{{ (int) ($sidebarBadges['unreadMessages'] ?? 0) > 0 ? 'Pesan owner belum dibaca' : 'Chat dengan owner' }}</span>
+                        </span>
+                    </a>
+
+                    <a href="{{ route('tenant.tagihan.index') }}"
+                       class="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-white p-4 text-center shadow-sm transition hover:border-amber-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-amber-500/30"
+                       aria-label="Lihat tagihan saya">
+                        <span class="relative grid h-11 w-11 place-items-center rounded-xl bg-amber-50 text-xl text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+                            <i class="ri-bill-line"></i>
+                            @if((int) ($sidebarBadges['tagihanBelum'] ?? 0) > 0)
+                                <span class="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-amber-500 px-1 text-[10px] font-black leading-[18px] text-white">{{ min(99, (int) $sidebarBadges['tagihanBelum']) }}</span>
+                            @endif
+                        </span>
+                        <span class="w-full">
+                            <span class="block text-sm font-bold leading-tight text-slate-900 dark:text-white">Tagihan</span>
+                            <span class="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{{ (int) ($sidebarBadges['tagihanBelum'] ?? 0) > 0 ? 'Ada tagihan belum dibayar' : 'Tidak ada tagihan' }}</span>
+                        </span>
+                    </a>
+                </div>
+            </section>
+        @endif
 
         {{-- ============================================================
              KOS SAYA — RESIDENCE (hanya untuk penghuni aktif)
@@ -76,7 +261,15 @@
                 $kos = $penghuni->kos;
                 $mapsUrl = $kos?->googleMapsDirectionsUrl();
             @endphp
+            <div class="flex items-center gap-2 pt-1">
+                <span class="text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">Hunian Saya</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+            </div>
             <section aria-label="Kos saya" class="space-y-5">
+                <div>
+                    <h2 class="text-lg font-black tracking-tight text-slate-900 dark:text-white">Kos Saya</h2>
+                    <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Informasi kamar, sewa, dan tagihanmu saat ini.</p>
+                </div>
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
                     {{-- Full-width property photo --}}
                     <div class="relative h-44 w-full overflow-hidden bg-primary-50 sm:h-52 dark:bg-slate-800">
@@ -276,60 +469,6 @@
 
         @endif
 
-        {{-- Aksi bantuan premium — Hubungi Owner + Customer Service + Undangan.
-             Customer Service sengaja terpisah dari Hubungi Owner (tim Admin KosManager). --}}
-        <div class="grid grid-cols-1 {{ $penghuni ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }} gap-3">
-            <a href="{{ route('tenant.messages.index') }}"
-               class="group relative overflow-hidden flex items-center gap-3 rounded-xl border border-orange-100 dark:border-orange-500/20 bg-white dark:bg-slate-900 p-4 hover:shadow-md transition-all">
-                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500 text-white dark:bg-orange-500/20 dark:text-orange-300">
-                    <i class="ri-customer-service-2-line text-xl"></i>
-                </span>
-                <span class="min-w-0 flex-1 text-left">
-                    <span class="block text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">Hubungi Owner @if(($sidebarBadges['unreadMessages'] ?? 0) > 0)<span class="inline-flex items-center rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-black">{{ $sidebarBadges['unreadMessages'] }}</span>@endif</span>
-                    <span class="block text-xs text-slate-500 dark:text-slate-400">Chat langsung — kamar, tagihan, fasilitas</span>
-                </span>
-                <span class="grid h-8 w-8 place-items-center rounded-xl bg-white dark:bg-slate-700 border border-slate-100 dark:border-slate-600 text-slate-500 group-hover:bg-orange-500 group-hover:text-white transition"><i class="ri-arrow-right-line"></i></span>
-            </a>
-            <a href="{{ route('tenant.cs.index') }}"
-               class="group relative overflow-hidden flex items-center gap-3 rounded-xl border border-sky-100 dark:border-sky-500/20 bg-white dark:bg-slate-900 p-4 hover:shadow-md transition-all">
-                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sky-500 text-white dark:bg-sky-500/20 dark:text-sky-300">
-                    <i class="ri-question-answer-line text-xl"></i>
-                </span>
-                <span class="min-w-0 flex-1 text-left">
-                    <span class="block text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">Customer Service @if(($sidebarBadges['unreadCsMessages'] ?? 0) > 0)<span class="inline-flex items-center rounded-full bg-sky-500 text-white px-2 py-0.5 text-[10px] font-black">{{ $sidebarBadges['unreadCsMessages'] }}</span>@endif</span>
-                    <span class="block text-xs text-slate-500 dark:text-slate-400">Bantuan akun, pembayaran & aplikasi</span>
-                </span>
-                <span class="grid h-8 w-8 place-items-center rounded-xl bg-white dark:bg-slate-700 border border-slate-100 dark:border-slate-600 text-slate-500 group-hover:bg-sky-500 group-hover:text-white transition"><i class="ri-arrow-right-line"></i></span>
-            </a>
-            @if($penghuni)
-            <a href="{{ route('tenant.invitations.index') }}"
-               class="group flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 hover:border-amber-200 dark:hover:border-amber-500/30 hover:shadow-md transition-all">
-                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900">
-                    <i class="ri-mail-send-line text-xl"></i>
-                </span>
-                <span class="min-w-0 flex-1 text-left">
-                    <span class="block text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">Undangan Kos @if(($sidebarBadges['invitationPending'] ?? 0) > 0)<span class="inline-flex items-center rounded-full bg-amber-500 text-white px-2 py-0.5 text-[10px] font-black">{{ $sidebarBadges['invitationPending'] }} Menunggu</span>@else<span class="text-[11px] font-medium text-slate-500">Belum ada undangan</span>@endif</span>
-                    <span class="block text-xs text-slate-500 dark:text-slate-400">Ajakan tinggal bersama dari teman</span>
-                </span>
-                <span class="grid h-8 w-8 place-items-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 group-hover:bg-slate-900 dark:group-hover:bg-white group-hover:text-white dark:group-hover:text-slate-900 transition"><i class="ri-arrow-right-line"></i></span>
-            </a>
-            @endif
-        </div>
-
-        {{-- Undangan — selalu tampil untuk discoverability (Phase32) bahkan jika belum punya penghuni --}}
-        @if(!$penghuni)
-            <section aria-label="Undangan Kos" class="rounded-[20px] border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
-                <div class="flex items-center gap-3">
-                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900"><i class="ri-mail-send-line text-lg"></i></span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-sm font-black text-slate-900 dark:text-white">Undangan Kos @if(($sidebarBadges['invitationPending'] ?? 0) > 0)<span class="ml-1 inline-flex items-center rounded-full bg-amber-500 text-white px-2 py-0.5 text-[10px] font-black">{{ $sidebarBadges['invitationPending'] }} Menunggu</span>@else<span class="ml-1 text-xs font-medium text-slate-500">Belum ada undangan</span>@endif</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Jika teman mengajakmu, undangan muncul di sini.</p>
-                    </div>
-                    <a href="{{ route('tenant.invitations.index') }}" class="inline-flex items-center gap-1 text-xs font-bold text-orange-600 dark:text-orange-400 hover:text-orange-700 transition">Lihat <i class="ri-arrow-right-s-line"></i></a>
-                </div>
-            </section>
-        @endif
-
         {{-- ============================================================
              PERLU PERHATIAN (data existing, no dummy data)
              ============================================================ --}}
@@ -401,8 +540,9 @@
             </section>
         @endif
 
+        @if($penghuni)
         {{-- ============================================================
-             AKSI CEPAT
+             AKSI CEPAT PENGHUNI
              ============================================================ --}}
         <section aria-label="Aksi cepat" class="space-y-4">
             <h2 class="flex items-center gap-2 text-base font-black tracking-tight text-slate-900 dark:text-white">
@@ -490,82 +630,10 @@
                 @endif
             @endif
         </section>
-
-        <hr class="border-slate-200/70 dark:border-slate-800">
-
-        {{-- ============================================================
-             CARI KOS (marketplace compact)
-             ============================================================ --}}
-        <section aria-label="Cari kos" class="rounded-xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h2 class="flex items-center gap-2 text-base font-black tracking-tight text-slate-900 dark:text-white">
-                <span class="grid h-8 w-8 place-items-center rounded-xl bg-primary-50 text-primary-500 dark:bg-primary-500/10 dark:text-primary-300">
-                    <i class="ri-search-eye-line"></i>
-                </span>
-                Cari Kos
-            </h2>
-
-            <form method="GET" action="{{ route('tenant.kos.index') }}" class="mt-4" role="search">
-                <div class="flex flex-col gap-2.5 sm:flex-row">
-                    <div class="relative flex-1">
-                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
-                        <label for="dashboard-search-kos" class="sr-only">Cari kos, lokasi, atau fasilitas</label>
-                        <input type="text" name="q" id="dashboard-search-kos" value="{{ request('q') }}"
-                               placeholder="Cari nama kos, lokasi, atau fasilitas..."
-                               autocomplete="off"
-                               aria-label="Cari kos"
-                               class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 transition focus:border-primary-500/40 focus:bg-white focus:ring-2 focus:ring-primary-500/40 dark:border-slate-700 dark:bg-slate-800/60 dark:text-white dark:placeholder-slate-500">
-                    </div>
-                    <button type="submit"
-                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-primary-500/30 transition hover:bg-primary-700 active:scale-95">
-                        <i class="ri-search-line"></i> Cari Kos
-                    </button>
-                </div>
-            </form>
-
-            @php
-                $filters = [
-                    ['label' => 'Semua Kos', 'icon' => 'ri-building-2-line', 'url' => route('tenant.kos.index')],
-                    ['label' => 'Tersedia', 'icon' => 'ri-bed-double-line', 'url' => route('tenant.kos.index', ['tersedia_only' => 1])],
-                    ['label' => 'Harga Terjangkau', 'icon' => 'ri-money-dollar-circle-line', 'url' => route('tenant.kos.index', ['sort' => 'harga_terendah'])],
-                    ['label' => 'Favorit', 'icon' => 'ri-heart-line', 'url' => route('tenant.favorites.index'), 'badge' => (int) ($favoriteCount ?? 0)],
-                ];
-            @endphp
-            <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                <span class="font-medium text-slate-500 dark:text-slate-500">Atau cari cepat:</span>
-                @foreach($filters as $f)
-                    <a href="{{ $f['url'] }}"
-                       class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-600 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:border-primary-500/30 dark:hover:bg-primary-500/10">
-                        <i class="{{ $f['icon'] }} text-primary-500"></i> {{ $f['label'] }}
-                        @if(!empty($f['badge']) && $f['badge'] > 0)
-                            <span class="font-bold text-primary-500">({{ $f['badge'] }})</span>
-                        @endif
-                    </a>
-                @endforeach
-            </div>
-        </section>
-
-        {{-- Promosi kos OWNER ber-placement homepage (is_homepage, kos_id TIDAK NULL) --}}
-        @if(($kosPromosHome ?? collect())->isNotEmpty())
-            <section aria-label="Promosi kos di beranda" class="space-y-3">
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-500/10 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-amber-700 dark:border-amber-500/30 dark:text-amber-400">
-                        <i class="ri-star-fill text-[11px]"></i> Promosi Kos
-                    </span>
-                    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                          aria-label="Konten iklan berbayar">
-                        <i class="ri-megaphone-line text-[10px]" aria-hidden="true"></i> Sponsor
-                    </span>
-                </div>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    @foreach($kosPromosHome as $promo)
-                        @include('tenant.partials.promoted-kos', ['campaign' => $promo, 'placement' => 'homepage'])
-                    @endforeach
-                </div>
-            </section>
         @endif
 
         {{-- ============================================================
-             BELUM MEMILIKI KAMAR (callout untuk tenant baru)
+             BELUM MEMILIKI KAMAR (status untuk pencari baru)
              ============================================================ --}}
         @if(!$penghuni)
             <section aria-label="Belum memiliki kamar" class="flex flex-col items-start gap-4 rounded-xl border border-primary-100 bg-primary-50/60 px-5 py-4 sm:flex-row sm:items-center dark:border-primary-500/20 dark:bg-primary-500/[0.06]">
@@ -719,6 +787,89 @@
         @endif
 
         {{-- ============================================================
+             PROMO & PARTNER — setelah konten organik, jelas bersponsor
+             ============================================================ --}}
+        <x-ads-carousel :ads="$partnerAds ?? collect()" heading="Promo & Partner Pilihan" description="Temukan penawaran menarik untuk menemani kebutuhan harianmu." />
+
+        @if(($kosPromosHome ?? collect())->isNotEmpty())
+            <section aria-label="Promosi kos di beranda" class="space-y-3">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-500/10 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-amber-700 dark:border-amber-500/30 dark:text-amber-400">
+                        <i class="ri-star-fill text-[11px]"></i> Promosi Kos
+                    </span>
+                    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          aria-label="Konten iklan berbayar">
+                        <i class="ri-megaphone-line text-[10px]" aria-hidden="true"></i> Sponsor
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    @foreach($kosPromosHome as $promo)
+                        @include('tenant.partials.promoted-kos', ['campaign' => $promo, 'placement' => 'homepage'])
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        {{-- ============================================================
+             BANTUAN — Hubungi Owner, Customer Service, Undangan
+             ============================================================ --}}
+        <section aria-label="Bantuan dan pesan" class="space-y-3">
+            <div>
+                <h2 class="text-base font-black tracking-tight text-slate-900 dark:text-white">Butuh bantuan?</h2>
+                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Chat owner atau tim Customer Service kapan saja.</p>
+            </div>
+            <div class="grid grid-cols-1 {{ $penghuni ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }} gap-3">
+                <a href="{{ route('tenant.messages.index') }}"
+                   class="group relative overflow-hidden flex items-center gap-3 rounded-2xl border border-orange-100 dark:border-orange-500/20 bg-white dark:bg-slate-900 p-4 hover:shadow-md transition-all">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500 text-white dark:bg-orange-500/20 dark:text-orange-300">
+                        <i class="ri-customer-service-2-line text-xl"></i>
+                    </span>
+                    <span class="min-w-0 flex-1 text-left">
+                        <span class="block text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">Hubungi Owner @if(($sidebarBadges['unreadMessages'] ?? 0) > 0)<span class="inline-flex items-center rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-black">{{ $sidebarBadges['unreadMessages'] }}</span>@endif</span>
+                        <span class="block text-xs text-slate-500 dark:text-slate-400">Chat langsung — kamar, tagihan, fasilitas</span>
+                    </span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-white dark:bg-slate-700 border border-slate-100 dark:border-slate-600 text-slate-500 group-hover:bg-orange-500 group-hover:text-white transition"><i class="ri-arrow-right-line"></i></span>
+                </a>
+                <a href="{{ route('tenant.cs.index') }}"
+                   class="group relative overflow-hidden flex items-center gap-3 rounded-2xl border border-sky-100 dark:border-sky-500/20 bg-white dark:bg-slate-900 p-4 hover:shadow-md transition-all">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sky-500 text-white dark:bg-sky-500/20 dark:text-sky-300">
+                        <i class="ri-question-answer-line text-xl"></i>
+                    </span>
+                    <span class="min-w-0 flex-1 text-left">
+                        <span class="block text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">Customer Service @if(($sidebarBadges['unreadCsMessages'] ?? 0) > 0)<span class="inline-flex items-center rounded-full bg-sky-500 text-white px-2 py-0.5 text-[10px] font-black">{{ $sidebarBadges['unreadCsMessages'] }}</span>@endif</span>
+                        <span class="block text-xs text-slate-500 dark:text-slate-400">Bantuan akun, pembayaran & aplikasi</span>
+                    </span>
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-white dark:bg-slate-700 border border-slate-100 dark:border-slate-600 text-slate-500 group-hover:bg-sky-500 group-hover:text-white transition"><i class="ri-arrow-right-line"></i></span>
+                </a>
+                @if($penghuni)
+                    <a href="{{ route('tenant.invitations.index') }}"
+                       class="group flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 hover:border-amber-200 dark:hover:border-amber-500/30 hover:shadow-md transition-all">
+                        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900">
+                            <i class="ri-mail-send-line text-xl"></i>
+                        </span>
+                        <span class="min-w-0 flex-1 text-left">
+                            <span class="block text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">Undangan Kos @if(($sidebarBadges['invitationPending'] ?? 0) > 0)<span class="inline-flex items-center rounded-full bg-amber-500 text-white px-2 py-0.5 text-[10px] font-black">{{ $sidebarBadges['invitationPending'] }} Menunggu</span>@else<span class="text-[11px] font-medium text-slate-500">Belum ada undangan</span>@endif</span>
+                            <span class="block text-xs text-slate-500 dark:text-slate-400">Ajakan tinggal bersama dari teman</span>
+                        </span>
+                        <span class="grid h-8 w-8 place-items-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 group-hover:bg-slate-900 dark:group-hover:bg-white group-hover:text-white dark:group-hover:text-slate-900 transition"><i class="ri-arrow-right-line"></i></span>
+                    </a>
+                @else
+                    <a href="{{ route('tenant.invitations.index') }}"
+                       class="group flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 hover:border-amber-200 dark:hover:border-amber-500/30 hover:shadow-md transition-all sm:col-span-2">
+                        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900">
+                            <i class="ri-mail-send-line text-xl"></i>
+                        </span>
+                        <span class="min-w-0 flex-1 text-left">
+                            <span class="block text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">Undangan Kos @if(($sidebarBadges['invitationPending'] ?? 0) > 0)<span class="inline-flex items-center rounded-full bg-amber-500 text-white px-2 py-0.5 text-[10px] font-black">{{ $sidebarBadges['invitationPending'] }} Menunggu</span>@else<span class="text-[11px] font-medium text-slate-500">Belum ada undangan</span>@endif</span>
+                            <span class="block text-xs text-slate-500 dark:text-slate-400">Jika teman mengajakmu, undangan muncul di sini.</span>
+                        </span>
+                        <span class="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 dark:text-orange-400">Lihat <i class="ri-arrow-right-s-line"></i></span>
+                    </a>
+                @endif
+            </div>
+        </section>
+
+        {{-- ============================================================
              IKLAN DASHBOARD TENANT (placement tenant_dashboard) — partner
              B2B (mis. DANA, Shopee, GoPay). JELAS terpisah dari kos organik.
              ============================================================ --}}
@@ -753,7 +904,7 @@
         <section aria-label="Kos yang kamu simpan">
             <div class="mb-4 flex items-end justify-between">
                 <div>
-                    <h2 class="text-lg font-black tracking-tight text-slate-900 dark:text-white">Kos yang Kamu Simpan ❤️</h2>
+                    <h2 class="text-lg font-black tracking-tight text-slate-900 dark:text-white">Kos yang Kamu Simpan ❤️ @if($favoriteKos->isNotEmpty())<span class="align-middle text-sm font-bold text-slate-400 dark:text-slate-500">({{ $favoriteKos->count() }})</span>@endif</h2>
                     <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-500">Kembali lagi ke kos favoritmu kapan saja.</p>
                 </div>
                 @if($favoriteKos->isNotEmpty())
@@ -886,8 +1037,8 @@
         {{-- ============================================================
              FINAL CTA
              ============================================================ --}}
-        <section class="rounded-xl bg-primary-700 p-8 text-center text-white" aria-label="Promosi KosManager">
-            <div class="absolute inset-0 opacity-10">
+        <section class="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary-700 via-primary-700 to-primary-600 p-8 text-center text-white shadow-lg shadow-primary-500/20" aria-label="Promosi KosManager">
+            <div class="pointer-events-none absolute inset-0 opacity-10">
                 <div class="absolute -right-1/4 -top-1/4 h-56 w-56 rounded-full bg-white"></div>
                 <div class="absolute -bottom-1/4 -left-1/4 h-48 w-48 rounded-full bg-white"></div>
             </div>

@@ -326,6 +326,19 @@ class AdvertisingLedgerTest extends TestCase
             ->assertDontSee('Dana dikembalikan');
     }
 
+    public function test_owner_campaign_detail_hides_dead_kos_link_when_kos_unpublished(): void
+    {
+        $owner = $this->setupOwner();
+        $campaign = $this->campaign($owner);
+        $campaign->kos->update(['status' => 'inactive']);
+
+        $this->actingAs($owner)
+            ->get(route('owner.advertising.show', $campaign))
+            ->assertOk()
+            ->assertSee('Kos tidak tayang')
+            ->assertDontSee(route('tenant.kos.show', $campaign->kos), false);
+    }
+
     // ---------------------------------------------------------------------
     // F2 — Refund/credit untuk paid-then-cancelled / paid-then-rejected
     // ---------------------------------------------------------------------
