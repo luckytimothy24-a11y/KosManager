@@ -160,6 +160,7 @@ class LazyLoadingAuditTest extends TestCase
             route('dashboard'),
             route('super-admin.admins.index'),
             route('super-admin.users.index'),
+            route('super-admin.users.show', $this->tenant),
             route('super-admin.owners.index'),
             route('super-admin.owners.show', $this->owner),
             route('super-admin.moderation.index'),

@@ -81,7 +81,7 @@ class UserController extends Controller
     public function show(User $user)
     {
         $this->authorize('view', $user);
-        $user->load('ownedKos', 'bookings', 'penghunis');
+        $user->load('ownedKos', 'bookings', 'penghunis.user');
 
         return view('super-admin.users.show', compact('user'));
     }
