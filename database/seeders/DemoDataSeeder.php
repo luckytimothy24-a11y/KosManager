@@ -334,6 +334,7 @@ class DemoDataSeeder extends Seeder
             'sender_id' => $tenant->id,
             'receiver_id' => $owner->id,
             'kos_id' => $kos->id,
+            'owner_id' => $owner->id,
             'message' => 'Halo Pak, saya mau tanya apakah ada parkir mobil di kos ini? Saya rencana bawa mobil pribadi.',
             'read_at' => now()->subHours(3),
         ]);
@@ -342,6 +343,7 @@ class DemoDataSeeder extends Seeder
             'sender_id' => $owner->id,
             'receiver_id' => $tenant->id,
             'kos_id' => $kos->id,
+            'owner_id' => $owner->id,
             'message' => 'Halo, ada kok parkir mobil di belakang. Gratis untuk penghuni.',
             'read_at' => null,
         ]);
@@ -350,6 +352,7 @@ class DemoDataSeeder extends Seeder
             'sender_id' => $tenant->id,
             'receiver_id' => $owner->id,
             'kos_id' => $kos->id,
+            'owner_id' => $owner->id,
             'message' => 'Baik pak, terima kasih infonya. Saya mau tanya juga soal tagihan bulan depan, apakah sudah bisa dilihat?',
             'read_at' => null,
         ]);
