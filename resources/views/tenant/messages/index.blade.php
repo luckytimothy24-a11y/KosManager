@@ -255,9 +255,13 @@
                                             </span>
                                         </div>
                                         <div class="space-y-1">
-                                            <p class="text-sm font-bold text-slate-900 dark:text-slate-50 sm:text-base">Mulai percakapan dengan {{ $owner->name }}</p>
+                                            <p class="text-sm font-bold text-slate-900 dark:text-slate-50 sm:text-base">
+                                                {{ $kosPublished ? 'Mulai percakapan dengan '.$owner->name : 'Pesan baru dinonaktifkan' }}
+                                            </p>
                                             <p class="mx-auto max-w-sm text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 sm:text-xs">
-                                                @if($penghuni)
+                                                @if(!$kosPublished)
+                                                    Kos ini sedang tidak tayang. Riwayat percakapan tetap tersimpan, tetapi kamu belum bisa mengirim pesan baru sampai kos tayang kembali.
+                                                @elseif($penghuni)
                                                     Sampaikan kendala kamar, tagihan, atau kebutuhan perbaikan. Owner akan membalas di thread privat ini.
                                                 @else
                                                     Tanyakan ketersediaan kamar, harga, fasilitas, atau jadwal survei untuk
@@ -265,6 +269,7 @@
                                                 @endif
                                             </p>
                                         </div>
+                                        @if($kosPublished)
                                         <div class="grid w-full max-w-md grid-cols-2 gap-2" role="group" aria-label="Contoh pertanyaan">
                                             @foreach($starterPrompts as $prompt)
                                                 <button type="button" @click="$dispatch('chat-prompt', { text: @js($prompt) })"
@@ -277,6 +282,7 @@
                                                 </button>
                                             @endforeach
                                         </div>
+                                        @endif
                                         <p class="hidden items-center gap-1 text-[10px] font-medium text-slate-400 dark:text-slate-500 sm:flex">
                                             <i class="ri-lock-2-line text-emerald-500"></i> Privat — hanya kamu &amp; owner kos ini
                                         </p>

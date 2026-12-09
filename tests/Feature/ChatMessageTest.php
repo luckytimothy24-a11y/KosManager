@@ -207,6 +207,20 @@ class ChatMessageTest extends TestCase
         $response->assertDontSee(route('tenant.kos.show', $this->kos), false);
     }
 
+    public function test_unpublished_kos_empty_thread_hides_starter_prompts(): void
+    {
+        $this->kos->update(['status' => 'inactive']);
+
+        $response = $this->actingAs($this->tenant)
+            ->get(route('tenant.messages.index', ['kos' => $this->kos->id]));
+
+        $response->assertOk();
+        $response->assertSee('Pesan baru dinonaktifkan');
+        $response->assertSee('Kos ini sedang tidak tayang');
+        $response->assertDontSee('Mulai percakapan dengan');
+        $response->assertDontSee('AC atau air bermasalah');
+    }
+
     public function test_tenant_can_send_message_to_owner(): void
     {
         $response = $this->actingAs($this->tenant)->post(route('tenant.messages.store'), [
