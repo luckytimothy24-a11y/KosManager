@@ -121,7 +121,7 @@ class DamageReportController extends Controller
 
         $kosIds = $kosList->pluck('id')->all();
 
-        $kamarList = Kamar::whereIn('kos_id', $kosIds)->orderBy('room_number')->get();
+        $kamarList = Kamar::whereIn('kos_id', $kosIds)->with('kos')->orderBy('room_number')->get();
 
         $penghuniList = Penghuni::whereIn('kos_id', $kosIds)
             ->where('status', 'active')

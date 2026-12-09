@@ -256,7 +256,7 @@ class LaporanController extends Controller
 
     private function pendapatanData(?string $start, ?string $end, ?int $kosId, ?array $kosIds): array
     {
-        $query = Pembayaran::with(['penghuni.user', 'penghuni.kos', 'booking.kos', 'booking.user', 'tagihan.kamar.kos'])->where('verification_status', 'approved');
+        $query = Pembayaran::with(['penghuni.user', 'penghuni.kos', 'booking.kos', 'booking.kamar', 'booking.user', 'tagihan.kamar.kos'])->where('verification_status', 'approved');
         $statsQuery = Pembayaran::where('verification_status', 'approved');
         if ($start) {
             $query->whereDate('payment_date', '>=', $start);

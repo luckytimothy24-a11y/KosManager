@@ -20,6 +20,7 @@ class FavoriteController extends Controller
     public function index(Request $request)
     {
         $favorites = Favorite::where('user_id', $request->user()->id)
+            ->whereHas('kos', fn ($q) => $q->published())
             ->with(['kos' => function ($q) {
                 $q->withCount(['kamar as kamar_tersedia' => fn ($qr) => $qr->where('status', 'available')])
                     ->withCount('favorites')
