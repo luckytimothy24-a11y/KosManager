@@ -8,7 +8,7 @@ Assalamualaikum warahmatullahi wabarakatuh, selamat pagi Bapak-Ibu penguji, Bapa
 
 Perkenalkan, saya **[nama lengkap]**, dari **[kampus/universitas]**. Pada kesempatan kali ini, izinkan saya mempresentasikan hasil project yang saya kerjakan, yaitu KosManager — Sistem Manajemen Kos Berbasis Web.
 
-Project ini dibangun menggunakan framework Laravel versi 10, dengan database MySQL, frontend Blade plus Tailwind CSS, dan dilengkapi 2355 automated test yang seluruhnya lulus, serta pipeline CI/CD GitHub Actions yang berjalan otomatis.
+Project ini dibangun menggunakan framework Laravel versi 10, dengan database MySQL, frontend Blade plus Tailwind CSS, dan dilengkapi 2521 automated test yang seluruhnya lulus, serta pipeline CI/CD GitHub Actions yang berjalan otomatis.
 
 Selama presentasi berikutnya, saya akan menjelaskan lima hal: pertama, latar belakang mengapa aplikasi ini dibuat; kedua, arsitektur dan struktur database-nya; ketiga, logika di balik setiap fitur; keempat, sisi keamanan dan testing; dan kelima, demonstrasi singkat aplikasi secara live.
 
@@ -252,7 +252,7 @@ Dan poin terpenting yang ingin saya tekankan: semua klaim keamanan ini tidak ber
 
 Ini bagian yang paling membedakan project ini dari kebanyakan aplikasi serupa: automated testing yang sungguh-sungguh.
 
-Angka terbaru: 2.355 test, 8.027 assertion, semuanya lulus, dieksekusi di SQLite in-memory. Pada mesin lokal seluruh suite selesai dalam sekitar 15-20 menit.
+Angka terbaru: 2.521 test, 8.789 assertion, semuanya lulus, dieksekusi di SQLite in-memory. Pada mesin lokal seluruh suite selesai dalam sekitar 15-20 menit.
 
 Cakupannya terbagi dalam beberapa kategori. Unit test menguji logika murni: perhitungan total tagihan dengan diskon dan denda termasuk kasus edge seperti diskon sama dengan subtotal, total negatif, ceiling months untuk periode parsial; transisi status booking; pembangkitan kode booking dan nomor bill unik; perilaku service notifikasi dan audit log.
 
@@ -306,7 +306,7 @@ Sebagai penutup, izinkan saya merangkum tiga hal.
 
 Pertama, dari sisi produk — KosManager menyelesaikan empat masalah nyata pengelolaan kos: pencatatan tersebar, booking bentrok, tagihan tak terpantau, dan bukti bayar tidak aman — dalam satu alur terintegrasi yang menjaga konsistensi status kamar dan keuangan. Empat peran dengan hak akses berbeda memastikan setiap pengguna hanya melihat dan mengelola apa yang menjadi tanggung jawabnya.
 
-Kedua, dari sisi engineering - project ini menerapkan praktik pengembangan modern secara utuh: 43 model Eloquent dengan migrasi ber-index, 33 FormRequest validation, 30 Policy authorization, 30 Service class, 11 scheduled task, 11 tipe notifikasi, queue email, 2.355 automated test dengan coverage race condition dan security, code style PSR-12, dan pipeline CI/CD yang hijau.
+Kedua, dari sisi engineering - project ini menerapkan praktik pengembangan modern secara utuh: 43 model Eloquent dengan migrasi ber-index, 33 FormRequest validation, 30 Policy authorization, 30 Service class, 11 scheduled task, 11 tipe notifikasi, queue email, 2521 automated test dengan coverage race condition dan security, code style PSR-12, dan pipeline CI/CD yang hijau.
 
 Ketiga, dari sisi ke depan — pengembangan berikutnya sudah terpetakan: REST API untuk integrasi mobile, notifikasi realtime via WebSocket, integrasi payment gateway agar verifikasi otomatis, deployment automation dengan container, backup database otomatis, serta master data untuk tipe kamar dan tipe tagihan. Semua ini tercatat sebagai roadmap di dokumentasi — bukan klaim fitur.
 

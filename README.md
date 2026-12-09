@@ -209,7 +209,7 @@ Fitur keamanan yang sudah diimplementasikan dan diuji:
 Hasil full suite terbaru:
 
 ```
-2355 passed, 8027 assertions
+2521 passed, 8789 assertions
 Pint:     passed (code style PSR-12)
 Build:    sukses (Vite + PWA service worker)
 ```

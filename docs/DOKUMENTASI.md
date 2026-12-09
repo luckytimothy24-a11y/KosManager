@@ -17,7 +17,7 @@ KosManager adalah aplikasi web manajemen indekos berbasis **Laravel 10 (PHP 8.1)
 komponen frontend **Blade + Tailwind CSS 3 + Alpine.js + Flowbite**, dilengkapi **API V1 (Sanctum)**,
 mesin **booking instant-approve yang aman terhadap race-condition**, siklus hidup
 **kontrak → tagihan → pembayaran → verifikasi**, **modul advertising multi-peran**, **audit log
-berrantai HMAC**, dan **suite pengujian ±1133 test / ±3875 assertion** (97 file).
+berrantai HMAC**, dan **suite pengujian 2521 test / 8789 assertion** (223 file).
 
 Arsitektur memakai **4 peran** (`super_admin`, `admin`, `owner`, `tenant`) yang diberlakukan
 melalui middleware `role:...` + `active`; **admin dibatasi pada kos yang ditugaskan** (`kos_user`).
@@ -339,7 +339,7 @@ Migrasi: existing `2026_09_10_000003` (`confirmed_at`) + `2026_09_11_000001` (`i
 
 ### F. Verifikasi C.4 (ringkas, detail lihat laporan C.4)
 
-Hasil full suite terbaru: **2.355 passed / 8.027 assertions** (SQLite in-memory, sekitar 15-20 menit pada mesin lokal). `npm run build` PASS (termasuk service worker PWA), `pint --test` PASS. Cakupan mencakup identity ownership, isolation boundary, payment security, race condition, PWA, dan command otomasi.
+Hasil full suite terbaru: **2.521 passed / 8.789 assertions** (SQLite in-memory, sekitar 15-20 menit pada mesin lokal). `npm run build` PASS (termasuk service worker PWA), `pint --test` PASS. Cakupan mencakup identity ownership, isolation boundary, payment security, race condition, PWA, dan command otomasi.
 
 ## 10. Tagihan & Monitoring Sisa Sewa
 
@@ -577,7 +577,7 @@ Catatan `~`: fasilitas category (Bagian 14), audit-chain verify di UI (Bagian 16
 
 ## 23. Uji (Testing)
 
-- **97 file test**: **5 Unit**, **92 Feature**; total **±1.133 test / ±3.875 assertion**.
+- **223 file test**: **11 Unit**, **212 Feature**; total **2521 test / 8789 assertion**.
 - Runner: PHPUnit 10 di **SQLite :memory:** (`phpunit.xml`) — fitur yang butuh MySQL path di-mock/skip.
 - Cakupan teruji (dari nama/isi test):
   - **Autentikasi & otorisasi** (login/logout, role isolation 403);

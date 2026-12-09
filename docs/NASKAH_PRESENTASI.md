@@ -15,11 +15,11 @@ Assalamualaikum warahmatullahi wabarakatuh / selamat pagi Bapak-Ibu penguji, Bap
 
 Perkenalkan, saya **[nama lengkap]**, dari **[kampus/divisi/universitas]**. Pada kesempatan kali ini, izinkan saya mempresentasikan hasil project yang saya kerjakan, yaitu **KosManager — Sistem Manajemen Kos Berbasis Web**.
 
-Project ini dibangun menggunakan framework **Laravel versi 10**, dengan database **MySQL**, frontend **Blade + Tailwind CSS**, dan dilengkapi **2355 automated test** yang seluruhnya lulus, serta pipeline **CI/CD GitHub Actions** yang berjalan otomatis.
+Project ini dibangun menggunakan framework **Laravel versi 10**, dengan database **MySQL**, frontend **Blade + Tailwind CSS**, dan dilengkapi **2521 automated test** yang seluruhnya lulus, serta pipeline **CI/CD GitHub Actions** yang berjalan otomatis.
 
 Selama presentasi berikutnya, saya akan menjelaskan lima hal: pertama, latar belakang mengapa aplikasi ini dibuat; kedua, arsitektur dan struktur database-nya; ketiga, logika di balik setiap fitur; keempat, sisi keamanan dan testing; dan kelima, demonstrasi singkat aplikasi secara live.
 
-*Kiat penyampaian: sebut angka "2355 test" sejak awal — ini langsung memberi kesan project ini serius, bukan sekadar CRUD biasa.*
+*Kiat penyampaian: sebut angka "2521 test" sejak awal — ini langsung memberi kesan project ini serius, bukan sekadar CRUD biasa.*
 
 ---
 
@@ -108,7 +108,7 @@ Sekarang sisi teknologi. Saya jelaskan bukan hanya *apa*-nya, tapi *kenapa*-nya.
 
 **MySQL** sebagai database production karena relasional dan cocok dengan struktur data kos yang sangat relasional: kos–kamar–kontrak–tagihan–pembayaran.
 
-Menariknya, **automated test dijalankan di SQLite in-memory** - bukan MySQL. Alasannya: SQLite in-memory membuat test suite tidak membutuhkan server database dan tetap cepat untuk ribuan test. SQL yang digunakan aplikasi adalah SQL standar yang kompatibel di kedua engine, dan ini sudah dibuktikan oleh suite test itu sendiri. Pada mesin lokal, seluruh suite (± 2.355 test) selesai dalam sekitar 15-20 menit.
+Menariknya, **automated test dijalankan di SQLite in-memory** - bukan MySQL. Alasannya: SQLite in-memory membuat test suite tidak membutuhkan server database dan tetap cepat untuk ribuan test. SQL yang digunakan aplikasi adalah SQL standar yang kompatibel di kedua engine, dan ini sudah dibuktikan oleh suite test itu sendiri. Pada mesin lokal, seluruh suite (± 2.521 test) selesai dalam sekitar 15-20 menit.
 
 Untuk frontend, saya memilih **Blade + Tailwind CSS + Alpine.js** yang di-build dengan **Vite**. Blade server-rendered membuat keamanan state tidak tersebar ke client; Tailwind memberi konsistensi desain dengan sistem utility; dan Alpine.js cukup untuk interaktivitas ringan seperti **preview foto real-time**, **modal konfirmasi**, **toggle show/hide password**, **dropdown notifikasi**, dan **estimasi biaya booking** — tanpa perlu kompleksitas SPA framework. Icon menggunakan **Remix Icon** yang di-load via CDN, dan font menggunakan **Lato** via Bunny CDN.
 
@@ -423,13 +423,13 @@ Dan poin terpenting yang ingin saya tekankan: **semua klaim keamanan ini tidak b
 ---
 
 ## SLIDE 18 — Automated Testing
-**Judul slide:** 2355 Test · 8027 Assertion · Hijau
+**Judul slide:** 2521 Test · 8789 Assertion · Hijau
 
 ### Teks Narasi
 
 Ini bagian yang paling membedakan project ini dari kebanyakan aplikasi serupa: **automated testing yang sungguh-sungguh**.
 
-Angka terbaru: **2.355 test, 8.027 assertion, semuanya lulus**, dieksekusi di SQLite in-memory. Pada mesin lokal seluruh suite selesai dalam sekitar 15-20 menit; angka ini terus bertambah setiap kali ada perbaikan.
+Angka terbaru: **2.521 test, 8.789 assertion, semuanya lulus**, dieksekusi di SQLite in-memory. Pada mesin lokal seluruh suite selesai dalam sekitar 15-20 menit; angka ini terus bertambah setiap kali ada perbaikan.
 
 Cakupannya terbagi dalam beberapa kategori:
 
@@ -506,7 +506,7 @@ Sebagai penutup, izinkan saya merangkum tiga hal.
 
 **Pertama, dari sisi produk** — KosManager menyelesaikan empat masalah nyata pengelolaan kos: pencatatan tersebar, booking bentrok, tagihan tak terpantau, dan bukti bayar tidak aman — dalam satu alur terintegrasi yang menjaga konsistensi status kamar dan keuangan. Empat peran dengan hak akses berbeda memastikan setiap pengguna hanya melihat dan mengelola apa yang menjadi tanggung jawabnya.
 
-**Kedua, dari sisi engineering** - project ini menerapkan praktik pengembangan modern secara utuh: 43 model Eloquent dengan migrasi ber-index, 33 FormRequest validation, 30 Policy authorization, 30 Service class, 11 scheduled task, 11 tipe notifikasi, queue email, 2.355 automated test dengan coverage race condition dan security, code style PSR-12, dan pipeline CI/CD yang hijau.
+**Kedua, dari sisi engineering** - project ini menerapkan praktik pengembangan modern secara utuh: 43 model Eloquent dengan migrasi ber-index, 33 FormRequest validation, 30 Policy authorization, 30 Service class, 11 scheduled task, 11 tipe notifikasi, queue email, 2521 automated test dengan coverage race condition dan security, code style PSR-12, dan pipeline CI/CD yang hijau.
 
 **Ketiga, dari sisi ke depan** — pengembangan berikutnya sudah terpetakan: REST API untuk integrasi mobile, notifikasi realtime via WebSocket, integrasi payment gateway agar verifikasi otomatis, deployment automation dengan container, backup database otomatis, serta master data untuk tipe kamar dan tipe tagihan. Semua ini tercatat sebagai roadmap di dokumentasi — bukan klaim fitur.
 
@@ -542,7 +542,7 @@ Wassalamualaikum warahmatullahi wabarakatuh.
 | Fakta | Nilai |
 |-------|-------|
 | Framework | Laravel 10, PHP 8.2 |
-| Test | **2355 passed, 8027 assertions** |
+| Test | **2521 passed, 8789 assertions** |
 | Code style | Pint clean (PSR-12) |
 | Routes | 428 route terdaftar |
 | Model | 43 model Eloquent |
